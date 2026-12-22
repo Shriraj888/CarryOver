@@ -2,6 +2,8 @@
 
 An interactive *Cut the Rope*-style physics puzzle game illustrating the pain of **AI context loss** and our **proposed approach** for carrying conversations between AI chats.
 
+**Try it live:** [cross-over.live](https://cross-over.live) *(powered by a `.live` domain from [Name.com](https://www.name.com))*
+
 > **Concept Preview:** The browser extension/solution has **not been built yet**. CarryOver demonstrates the problem we face today and the approach we plan to use to solve it.
 
 ---
@@ -112,3 +114,5 @@ src/
 ## Tech Stack
 
 React 18 · Vite 6 · HTML5 2D Canvas · Custom Verlet physics · Web Audio API · Lucide React · Vitest
+
+**Domain:** `.live` domain (`cross-over.live`) from [Name.com](https://www.name.com)
