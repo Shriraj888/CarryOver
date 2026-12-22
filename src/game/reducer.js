@@ -17,6 +17,7 @@ function initialStats() {
     captureSeconds: 0,
     transferMode: null, // 'markdown' | 'briefing'
     skippedManual: false,
+    levelsCleared: [],
   }
 }
 
@@ -28,6 +29,7 @@ export function createInitialState(shifts) {
     activeCards: [], // base cards + any flood cards spawned so far
     floodSpawned: 0,
     selected: {}, // cardId -> 'full' | 'compressed'
+    selectionDirty: false, // true after the player edits the draft since last send
     shreddedIds: [], // cards sliced by Truncation Guillotine on last send
     shiftElapsedSec: 0,
     patience: MAX_PATIENCE,
@@ -55,7 +57,8 @@ function enterShift(state, index) {
     shiftIndex: index,
     activeCards: [...shift.cards],
     floodSpawned: 0,
-    selected: {},
+    selected: { ...(shift.prePacked || {}) },
+    selectionDirty: false,
     shreddedIds: [],
     shiftElapsedSec: 0,
     buildPct: index === 0 ? 18 : state.shifts[index - 1].targetBuildPct,
@@ -114,7 +117,14 @@ export function createReducer() {
         }
 
       case 'TOGGLE_CARD': {
-        if (state.screen !== 'play') return state
+        if (
+          state.screen !== 'play' ||
+          shift.mode !== 'manual' ||
+          state.aiStream?.ok ||
+          state.loseReason
+        ) {
+          return state
+        }
         const nextSelected = { ...state.selected }
         if (nextSelected[action.cardId]) {
           delete nextSelected[action.cardId]
@@ -124,6 +134,7 @@ export function createReducer() {
         return {
           ...state,
           selected: nextSelected,
+          selectionDirty: true,
           shreddedIds: [],
           hint: null,
           stats:
@@ -134,7 +145,14 @@ export function createReducer() {
       }
 
       case 'SET_CARD_PACKED': {
-        if (state.screen !== 'play') return state
+        if (
+          state.screen !== 'play' ||
+          shift.mode !== 'manual' ||
+          state.aiStream?.ok ||
+          state.loseReason
+        ) {
+          return state
+        }
         const nextSelected = { ...state.selected }
         if (action.packed) {
           if (!nextSelected[action.cardId]) {
@@ -146,6 +164,7 @@ export function createReducer() {
         return {
           ...state,
           selected: nextSelected,
+          selectionDirty: true,
           shreddedIds: [],
           hint: null,
           stats:
@@ -156,7 +175,15 @@ export function createReducer() {
       }
 
       case 'TOGGLE_COMPRESS': {
-        if (state.screen !== 'play' || !shift.allowTrim) return state
+        if (
+          state.screen !== 'play' ||
+          shift.mode !== 'manual' ||
+          !shift.allowTrim ||
+          state.aiStream?.ok ||
+          state.loseReason
+        ) {
+          return state
+        }
         const card = state.activeCards.find((c) => c.id === action.cardId)
         if (!card || !card.compressed) return state
         const nextSelected = { ...state.selected }
@@ -165,6 +192,7 @@ export function createReducer() {
         return {
           ...state,
           selected: nextSelected,
+          selectionDirty: true,
           shreddedIds: [],
           hint: null,
           lastEvent: {
@@ -182,13 +210,51 @@ export function createReducer() {
 
       case 'REQUEST_HINT': {
         if (state.screen !== 'play') return state
-        const hint = getHint(shift, state.activeCards, state.selected)
+        if (state.aiStream?.ok) {
+          const isLast = state.shiftIndex >= state.shifts.length - 1
+          return {
+            ...state,
+            hint: {
+              cardId: null,
+              text: isLast
+                ? 'Handoff complete! Click "See Summary" to finish.'
+                : 'Handoff complete! Click "Next Level" to continue.',
+            },
+          }
+        }
+        if (state.loseReason) {
+          return {
+            ...state,
+            hint: {
+              cardId: null,
+              text: 'Out of patience — click "See result →" to continue.',
+            },
+          }
+        }
+        const hint = getHint(shift, state.activeCards, state.selected, {
+          snapshotSaved: state.snapshotSaved,
+          transferMode: state.transferMode,
+          briefingPass: state.briefingPass,
+        })
         return { ...state, hint }
       }
 
       case 'CLEAR_PACKED':
-        if (state.screen !== 'play') return state
-        return { ...state, selected: {}, shreddedIds: [], hint: null }
+        if (
+          state.screen !== 'play' ||
+          shift.mode !== 'manual' ||
+          state.aiStream?.ok ||
+          state.loseReason
+        ) {
+          return state
+        }
+        return {
+          ...state,
+          selected: {},
+          selectionDirty: true,
+          shreddedIds: [],
+          hint: null,
+        }
 
       case 'TICK': {
         if (state.screen !== 'play') return state
@@ -263,9 +329,11 @@ export function createReducer() {
         return {
           ...state,
           patience: nextPatience,
+          selectionDirty: false,
           buildPct: result.ok ? shift.targetBuildPct : Math.max(12, state.buildPct - (result.previewState === 'reverted_firebase' ? 12 : 4)),
           previewState: result.previewState,
           shreddedIds: result.shreddedIds,
+          hint: null,
           aiStream: {
             ok: result.ok,
             isSuccess: result.ok,
@@ -292,11 +360,18 @@ export function createReducer() {
       }
 
       case 'START_CAPTURE': {
-        if (state.screen !== 'play' || shift.mode !== 'capture') return state
+        if (
+          state.screen !== 'play' ||
+          shift.mode !== 'capture' ||
+          state.aiStream?.ok
+        ) {
+          return state
+        }
         return {
           ...state,
           screen: 'capturing',
           captureStartedAtSec: state.shiftElapsedSec,
+          hint: null,
           lastEvent: {
             seq: state.eventSeq + 1,
             type: 'capture',
@@ -314,6 +389,7 @@ export function createReducer() {
           screen: 'play',
           snapshotSaved: true,
           briefingPass: 0,
+          hint: null,
           lastEvent: {
             seq: state.eventSeq + 1,
             type: 'saved',
@@ -325,11 +401,22 @@ export function createReducer() {
       }
 
       case 'SET_TRANSFER_MODE': {
-        if (!state.snapshotSaved || shift.mode !== 'capture') return state
+        if (
+          !state.snapshotSaved ||
+          shift.mode !== 'capture' ||
+          state.aiStream?.ok
+        ) {
+          return state
+        }
         return {
           ...state,
           transferMode: action.mode === 'briefing' ? 'briefing' : 'markdown',
-          briefingPass: action.mode === 'briefing' ? 1 : 0,
+          // Keep extraction progress when toggling formats so it never restarts
+          briefingPass:
+            action.mode === 'briefing'
+              ? state.briefingPass || 1
+              : state.briefingPass,
+          hint: null,
         }
       }
 
@@ -338,6 +425,7 @@ export function createReducer() {
         return {
           ...state,
           briefingPass: 2,
+          hint: null,
           lastEvent: {
             seq: state.eventSeq + 1,
             type: 'briefing',
@@ -371,6 +459,7 @@ export function createReducer() {
           buildPct: 100,
           previewState: 'healthy',
           transferMode: mode,
+          hint: null,
           aiStream: {
             ok: true,
             isSuccess: true,
@@ -403,11 +492,15 @@ export function createReducer() {
           return { ...state, screen: 'lose' }
         }
         if (!state.aiStream?.ok) return state
+        const cleared = state.stats.levelsCleared.includes(shift.id)
+          ? state.stats.levelsCleared
+          : [...state.stats.levelsCleared, shift.id]
+        const nextStats = { ...state.stats, levelsCleared: cleared }
         const nextIndex = state.shiftIndex + 1
         if (nextIndex >= state.shifts.length) {
-          return { ...state, screen: 'win' }
+          return { ...state, stats: nextStats, screen: 'win' }
         }
-        return enterShift(state, nextIndex)
+        return enterShift({ ...state, stats: nextStats }, nextIndex)
       }
 
       case 'SHOW_LOSE':

@@ -1,3 +1,5 @@
+import { AlertTriangle, Check, Database, KeyRound, Lock, Rocket, Scissors } from 'lucide-react'
+
 export default function AppPreview({ shift, previewState, buildPct }) {
   const isHealthy = previewState === 'healthy'
   const isWrongStack = previewState === 'wrong_stack'
@@ -7,95 +9,81 @@ export default function AppPreview({ shift, previewState, buildPct }) {
   const isTruncated = previewState === 'truncated'
   const isCrashed = previewState === 'crashed'
 
-  const statusBadge = isHealthy
+  const statusText = isHealthy
     ? shift.previewFixedLabel
     : isWrongStack
-      ? 'REWRITING IN PHP?!'
+      ? 'PHP?!'
       : isRestartLoop
-        ? 'RETRYING SAME FIX...'
+        ? 'Looping'
         : isReverted
-          ? 'ROLLED BACK TO OLD PLAN'
+          ? 'Reverted'
           : isNoGoal
-            ? 'UNKNOWN APP ??'
+            ? 'Blank'
             : isTruncated
-              ? '✂ CONTEXT CUT OFF'
+              ? 'Cut off'
               : isCrashed
                 ? shift.previewCrashLabel
-                : 'Building live...'
+                : 'Building'
+
+  const showGag = isWrongStack || isReverted || isRestartLoop || isNoGoal || isTruncated || isCrashed
 
   return (
     <section
-      className={`app-preview state-${previewState}`}
-      aria-label="Live ShipList app preview"
+      className={`monitor-frame state-${previewState}`}
+      aria-label="ShipList app build monitor"
     >
-      <div className="preview-chrome">
-        <div className="preview-dots" aria-hidden="true">
-          <span />
-          <span />
-          <span />
-        </div>
-        <span className="preview-url mono">
-          {isWrongStack ? 'localhost/shiplist/index.php' : 'localhost:5173/shiplist'}
-        </span>
-        <span className={`preview-status mono state-${previewState}`}>
-          {statusBadge}
-        </span>
+      <div className="monitor-rail">
+        <span className="mono">{isWrongStack ? 'index.php' : 'ShipList'}</span>
+        <span>{statusText}</span>
       </div>
 
-      <div className="preview-body">
-        {isWrongStack ? (
-          <div className="preview-gag preview-php">
-            <strong>~* Welcome to ShipList.php (2004) *~</strong>
-            <span className="mono">mysql_connect() deprecated · React deleted!</span>
-          </div>
-        ) : isReverted ? (
-          <div className="preview-gag preview-revert">
-            <span className="mono">⏪ Re-installing abandoned stack... Postgres config removed!</span>
-          </div>
-        ) : isRestartLoop ? (
-          <div className="preview-gag preview-loop">
-            <span className="mini-spinner" aria-hidden="true" />
-            <span className="mono">“Have you tried restarting?” — attempt #4 still failing</span>
-          </div>
-        ) : isNoGoal ? (
-          <div className="preview-gag preview-blank">
-            <span className="mono">📄 Untitled Blog Template (Wait, what are we building?)</span>
-          </div>
-        ) : isTruncated ? (
-          <div className="preview-gag preview-cut">
-            <span className="mono">✂ Bottom messages shredded on overflow — error trace missing!</span>
-          </div>
-        ) : isCrashed ? (
-          <div className="preview-gag preview-crash">
-            <span className="crash-dot" aria-hidden="true">!</span>
-            <span className="mono">BUILD PAUSED · {shift.previewCrashLabel}</span>
+      <div className="monitor-screen">
+        {showGag ? (
+          <div className="monitor-gag">
+            {isTruncated ? (
+              <Scissors size={14} strokeWidth={2.4} aria-hidden="true" />
+            ) : (
+              <AlertTriangle size={14} strokeWidth={2.4} aria-hidden="true" />
+            )}
+            <span>
+              {isWrongStack && 'Rewriting app in PHP + MySQL!'}
+              {isReverted && 'Rolled back to abandoned plan!'}
+              {isRestartLoop && 'Repeating same failed fix...'}
+              {isNoGoal && 'Blank template — no goal given'}
+              {isTruncated && 'Bottom slips shredded!'}
+              {isCrashed && `Paused · ${shift.previewCrashLabel}`}
+            </span>
           </div>
         ) : (
-          <div className="preview-mini-ui">
-            <span className="mini-chip is-done">✓ Auth UI</span>
-            <span className={`mini-chip${buildPct >= 40 ? ' is-done' : ''}`}>
-              {buildPct >= 40 ? '✓' : '·'} Postgres
-            </span>
-            <span className={`mini-chip${buildPct >= 68 ? ' is-done' : ''}`}>
-              {buildPct >= 68 ? '✓' : '·'} Refresh
-            </span>
-            <span className={`mini-chip${buildPct >= 86 ? ' is-done' : ''}`}>
-              {buildPct >= 86 ? '✓' : '·'} Build
-            </span>
-            <span className={`mini-chip${buildPct >= 100 ? ' is-live' : ''}`}>
-              {buildPct >= 100 ? '🚀 LIVE' : '· Deploy'}
-            </span>
+          <div className="monitor-stages">
+            <div className="stage-tile is-done">
+              <Lock size={11} strokeWidth={2.5} aria-hidden="true" />
+              <span>Auth</span>
+            </div>
+            <div className={`stage-tile${buildPct >= 40 ? ' is-done' : ''}`}>
+              <Database size={11} strokeWidth={2.5} aria-hidden="true" />
+              <span>DB</span>
+            </div>
+            <div className={`stage-tile${buildPct >= 68 ? ' is-done' : ''}`}>
+              <KeyRound size={11} strokeWidth={2.5} aria-hidden="true" />
+              <span>Token</span>
+            </div>
+            <div className={`stage-tile${buildPct >= 100 ? ' is-live' : buildPct >= 86 ? ' is-done' : ''}`}>
+              {buildPct >= 100 ? (
+                <Rocket size={11} strokeWidth={2.5} aria-hidden="true" />
+              ) : (
+                <Check size={11} strokeWidth={2.5} aria-hidden="true" />
+              )}
+              <span>{buildPct >= 100 ? 'Live' : 'Ship'}</span>
+            </div>
           </div>
         )}
 
-        <div className="preview-progress">
-          <div className="preview-progress-track">
-            <div
-              className="preview-progress-fill"
-              style={{ width: `${buildPct}%` }}
-            />
+        <div className="monitor-bar-row">
+          <div className="monitor-bar">
+            <div className="monitor-bar-fill" style={{ width: `${buildPct}%` }} />
           </div>
-          <span className="preview-pct mono">{buildPct}%</span>
+          <span className="monitor-pct mono">{buildPct}%</span>
         </div>
       </div>
     </section>

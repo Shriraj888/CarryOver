@@ -1,104 +1,126 @@
-import { TAG_META } from '../data/shifts.js'
+import { useState } from 'react'
+import { AlertTriangle, Check, GripVertical, Scissors, Undo2 } from 'lucide-react'
+import { CARD_META } from '../data/shifts.js'
+import { SlipIcon } from './DeskIcons.jsx'
+
+function weightPips(tokens) {
+  return Math.max(1, Math.min(5, Math.round(tokens / 7)))
+}
 
 export default function MessageCard({
   card,
   index,
   mode,
   allowTrim,
+  locked = false,
   isShredded,
   isHinted,
+  registerSlipRef,
   onToggle,
   onToggleCompress,
   onDragStart,
 }) {
-  const meta = TAG_META[card.tag] || TAG_META.noise
+  const [dragging, setDragging] = useState(false)
+  const meta = CARD_META[card.tag] || CARD_META.noise
   const isPacked = Boolean(mode)
   const isCompressed = mode === 'compressed' && Boolean(card.compressed)
   const tokens = isCompressed ? card.compressed.tokens : card.tokens
   const text = isCompressed ? card.compressed.text : card.text
+  const pipCount = weightPips(tokens)
 
   return (
     <article
-      className={`msg-card tone-${meta.tone}${isPacked ? ' is-packed' : ''}${isShredded ? ' is-shredded' : ''}${isHinted ? ' is-hinted' : ''}${card.delaySec ? ' is-flood' : ''}`}
-      draggable
+      ref={(el) => registerSlipRef?.(card.id, el)}
+      className={`slip-card mat-${meta.material}${isPacked ? ' is-packed' : ''}${isShredded ? ' is-shredded' : ''}${isHinted ? ' is-hinted' : ''}${locked ? ' is-locked' : ''}${card.delaySec ? ' is-flood' : ''}${dragging ? ' is-dragging' : ''}`}
+      draggable={!locked}
       onDragStart={(e) => {
+        if (locked) {
+          e.preventDefault()
+          return
+        }
+        setDragging(true)
         e.dataTransfer.setData('text/plain', card.id)
         e.dataTransfer.effectAllowed = 'move'
         onDragStart?.(card.id)
       }}
+      onDragEnd={() => setDragging(false)}
     >
       <button
         type="button"
-        className="msg-card-main"
+        className="slip-main"
         aria-pressed={isPacked}
-        aria-label={`${isPacked ? 'Remove' : 'Add'} ${card.title} (${tokens} size). ${text}`}
-        onClick={() => onToggle(card.id)}
+        disabled={locked}
+        aria-label={`${isPacked ? 'Remove' : 'Pack'} ${card.title}, weight ${tokens}. ${text}`}
+        onClick={(e) => onToggle(card.id, e.currentTarget.closest('.slip-card'))}
       >
-        <div className="msg-card-top">
-          <span className={`msg-tag tone-${meta.tone} mono`}>
-            <span aria-hidden="true">{meta.icon}</span> {meta.label}
-          </span>
-          {typeof index === 'number' && index < 9 && (
-            <span className="msg-key mono" title={`Shortcut key ${index + 1}`}>
-              {index + 1}
-            </span>
-          )}
-          <span className="msg-tok mono" title="Message size (tokens)">
-            {isCompressed ? (
-              <>
-                <strong>{tokens}</strong>
-                <s>{card.tokens}</s> size
-              </>
-            ) : (
-              <>
-                <strong>{tokens}</strong> size
-              </>
+        <span className="slip-icon-box">
+          <SlipIcon name={meta.icon} size={17} strokeWidth={2.2} />
+        </span>
+
+        <div className="slip-content">
+          <div className="slip-top-line">
+            <span className="slip-headline">{card.title}</span>
+            {typeof index === 'number' && index < 9 && (
+              <span className="slip-hotkey" title={`Key ${index + 1}`}>
+                {index + 1}
+              </span>
             )}
-          </span>
+          </div>
+          <p className="slip-text">{text}</p>
+          {isCompressed && card.compressed.losesKeyDetail && (
+            <p className="slip-cut-warn" role="alert">
+              <AlertTriangle size={13} strokeWidth={2.4} aria-hidden="true" />
+              Cut: {card.compressed.cutDetail}
+            </p>
+          )}
         </div>
 
-        <p className="msg-text">
-          <strong className="msg-title">{card.title}:</strong> {text}
-        </p>
-
-        {isCompressed && card.compressed.losesKeyDetail && (
-          <p className="msg-cut-warning mono" role="alert">
-            ⚠️ Careful — shortening removed: <span>{card.compressed.cutDetail}</span>
-          </p>
-        )}
-
-        <div className="msg-card-foot">
-          <span className="msg-action-label">
-            {isShredded
-              ? '✂ Cut off because the message was too big'
-              : isPacked
-                ? '✓ Added to new chat (click to remove)'
-                : '+ Click to add'}
+        <div className="slip-side">
+          <div className="weight-blocks" title={`Weight ${tokens}`}>
+            {Array.from({ length: pipCount }).map((_, i) => (
+              <span key={i} className="weight-pip" aria-hidden="true" />
+            ))}
+            <span className="weight-num">{tokens}</span>
+          </div>
+          <span className="slip-status-glyph" aria-hidden="true">
+            {isPacked ? (
+              <Check size={16} strokeWidth={2.8} />
+            ) : !locked ? (
+              <GripVertical size={15} strokeWidth={2.2} />
+            ) : null}
           </span>
-          {isHinted && (
-            <span className="hint-pill mono">💡 Hint</span>
-          )}
         </div>
       </button>
 
       {allowTrim && card.compressed && (
         <button
           type="button"
-          className={`trim-chip mono${isCompressed ? ' is-active' : ''}${card.compressed.losesKeyDetail ? ' is-risky' : ''}`}
+          className={`slip-trim-bar${isCompressed ? ' is-active' : ''}${card.compressed.losesKeyDetail ? ' is-risky' : ''}`}
+          disabled={locked}
           aria-pressed={isCompressed}
-          aria-label={
-            isCompressed
-              ? `Show full version of ${card.title}`
-              : `Shorten ${card.title} from size ${card.tokens} to ${card.compressed.tokens}`
-          }
           onClick={(e) => {
             e.stopPropagation()
-            onToggleCompress(card.id)
+            onToggleCompress(card.id, e.currentTarget.closest('.slip-card'))
           }}
         >
-          {isCompressed
-            ? `↩ Use full message (size ${card.tokens})`
-            : `✂ Shorten message (save ${card.tokens - card.compressed.tokens})`}
+          <span className="trim-left">
+            {isCompressed ? (
+              <>
+                <Undo2 size={13} strokeWidth={2.4} aria-hidden="true" />
+                Restore full
+              </>
+            ) : (
+              <>
+                <Scissors size={13} strokeWidth={2.3} aria-hidden="true" />
+                Shorten
+              </>
+            )}
+          </span>
+          <span className="mono">
+            {isCompressed
+              ? `${card.compressed.tokens} -> ${card.tokens}`
+              : `-${card.tokens - card.compressed.tokens}`}
+          </span>
         </button>
       )}
     </article>

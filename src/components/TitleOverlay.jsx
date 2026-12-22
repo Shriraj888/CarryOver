@@ -1,65 +1,71 @@
+import { Briefcase, Lock, Play, Zap } from 'lucide-react'
+import { PLATFORMS } from '../data/shifts.js'
+import { BotAvatarSvg } from './BotMascot.jsx'
+import { CarryOverMark } from './DeskIcons.jsx'
+
 export default function TitleOverlay({ onStart, onJumpShift }) {
   return (
     <main className="title-stage">
-      {/* Animated mock split-screen drama in the background */}
-      <div className="title-backdrop" aria-hidden="true">
-        <div className="mock-pane mock-left">
-          <div className="mock-bar" />
-          <div className="mock-line w-80" />
-          <div className="mock-line w-60" />
-          <div className="mock-line w-90" />
-          <div className="mock-lock mono">⛔ RATE LIMIT HIT</div>
+      {/* Live atmospheric desk diorama behind title */}
+      <div className="title-diorama" aria-hidden="true">
+        <div className="diorama-desk-left">
+          <div className="diorama-slip is-mid" />
+          <div className="diorama-slip is-old is-short" />
+          <div className="diorama-slip" />
+          <div className="diorama-shutter">RATE LIMIT HIT</div>
         </div>
-        <div className="mock-bolt">⚡</div>
-        <div className="mock-pane mock-right">
-          <div className="mock-bar" />
-          <div className="mock-bubble mono">“Hi! What are we building?”</div>
-          <div className="mock-line w-50" />
+
+        <div className="diorama-desk-right">
+          <div className="diorama-bot-preview">
+            <BotAvatarSvg platform={PLATFORMS.claude} mood="confused" size={88} />
+          </div>
+          <div className="diorama-slip is-short" style={{ alignSelf: 'center' }} />
         </div>
       </div>
 
-      <section className="title-card" aria-labelledby="hero-title">
-        <div className="title-pill mono">A SHORT, PLAYABLE DEMO</div>
+      <section className="title-plate" aria-labelledby="hero-title">
+        <div className="title-emblem">
+          <CarryOverMark size={44} />
+        </div>
         <h1 id="hero-title" className="hero-title">
           CarryOver
         </h1>
         <p className="hero-sub">
-          Ever hit an AI chat limit and have to explain your whole project all
-          over again? This game lets you feel why that’s painful — and how a
-          one-click handoff fixes it.
+          Your AI chat hits its limit mid-project. Pack the facts that matter into the next desk’s carry case — or capture everything in one click.
         </p>
 
-        {/* Instant 3-step visual summary */}
-        <ol className="how-strip" aria-label="How to play in 3 steps">
-          <li className="how-step">
-            <span className="how-num mono" aria-hidden="true">1</span>
-            <span>Old chat locks</span>
-          </li>
-          <li className="how-step">
-            <span className="how-num mono" aria-hidden="true">2</span>
-            <span>Pick the key facts</span>
-          </li>
-          <li className="how-step is-highlight">
-            <span className="how-num mono" aria-hidden="true">3</span>
-            <span>Or Capture in 1 click</span>
-          </li>
-        </ol>
+        <div className="title-beats" aria-label="How the game plays">
+          <div className="beat-tile">
+            <Lock size={20} strokeWidth={2.2} aria-hidden="true" />
+            <span>Chat locks</span>
+          </div>
+          <div className="beat-tile">
+            <Briefcase size={20} strokeWidth={2.2} aria-hidden="true" />
+            <span>Pack the case</span>
+          </div>
+          <div className="beat-tile is-brass">
+            <Zap size={20} strokeWidth={2.2} aria-hidden="true" />
+            <span>1-click capture</span>
+          </div>
+        </div>
 
         <div className="hero-actions">
-          <button type="button" className="btn-hero" onClick={onStart}>
-            ▶ Play Game
+          <button type="button" className="btn-ink btn-hero-play" onClick={onStart}>
+            <Play size={18} strokeWidth={2.5} fill="currentColor" aria-hidden="true" />
+            Play
           </button>
           <button
             type="button"
-            className="btn-hero-ghost"
+            className="btn-brass btn-hero-demo"
             onClick={() => onJumpShift(3)}
           >
-            ⚡ Try One-Click Demo (Level 4)
+            <Zap size={17} strokeWidth={2.4} aria-hidden="true" />
+            Try One-Click Capture
           </button>
         </div>
 
-        <p className="hero-note">
-          No timer · Click or drag cards · Free <strong>Hint</strong> button inside
+        <p className="hero-footnote">
+          Click, drag, or press 1–9 · Free hints · No countdown timer
         </p>
       </section>
     </main>

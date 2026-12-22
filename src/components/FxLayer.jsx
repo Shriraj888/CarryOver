@@ -1,7 +1,9 @@
+// Strictly warm letterpress confetti palette (zero blue, purple, violet, cyan, teal).
+const CONFETTI_COLORS = ['#D89024', '#F0B857', '#BF3D26', '#56703D', '#FFFBF2', '#B85A34']
+
 export default function FxLayer({ event, arcKey, confettiKey }) {
   return (
     <div className="fx-layer" aria-hidden="true">
-      {/* Lightning transfer arc connecting Left Chat -> Right Target */}
       {arcKey > 0 && (
         <svg
           key={arcKey}
@@ -11,39 +13,37 @@ export default function FxLayer({ event, arcKey, confettiKey }) {
         >
           <path
             className="arc-glow"
-            d="M 10 60 C 120 10, 280 110, 390 60"
+            d="M 10 60 C 120 8, 280 112, 390 60"
             fill="none"
           />
           <path
             className="arc-core"
-            d="M 10 60 C 120 10, 280 110, 390 60"
+            d="M 10 60 C 120 8, 280 112, 390 60"
             fill="none"
           />
         </svg>
       )}
 
-      {/* Confetti burst on clean handoff */}
       {confettiKey > 0 && (
         <div key={confettiKey} className="confetti-burst">
-          {Array.from({ length: 16 }).map((_, i) => (
+          {Array.from({ length: 18 }).map((_, i) => (
             <span
               key={i}
               className="confetti-piece"
               style={{
-                '--angle': `${(i / 16) * 360}deg`,
-                '--dist': `${80 + (i % 4) * 28}px`,
-                '--hue': `${[152, 32, 212, 8, 46][i % 5]}`,
+                '--angle': `${(i / 18) * 360}deg`,
+                '--dist': `${76 + (i % 4) * 30}px`,
+                '--color': CONFETTI_COLORS[i % CONFETTI_COLORS.length],
               }}
             />
           ))}
         </div>
       )}
 
-      {/* Floating event stamp */}
       {event && (
         <div
           key={event.seq}
-          className={`fx-toast mono tone-${event.tone || 'neutral'}`}
+          className={`fx-stamp tone-${event.tone || 'neutral'}`}
         >
           {event.text}
         </div>

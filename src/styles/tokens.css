@@ -1,0 +1,56 @@
+/* ==========================================================================
+   CarryOver — Warm Letterpress & Drafting Table Design Tokens
+   STRICT PALETTE RULE: Zero blue, purple, violet, cyan, or teal anywhere.
+   ========================================================================== */
+
+:root {
+  /* Desk & physical paper materials */
+  --desk: #efe6d5;
+  --desk-dusk: #e2c8aa;
+  --desk-edge: #ccb99d;
+  --desk-dark: #b69f80;
+  --paper: #fffbf2;
+  --manila: #f4e9d6;
+  --manila-deep: #e7d8bf;
+  --sepia: #e5d8c2;
+  --scrap: #faf1df;
+
+  /* Espresso inks */
+  --ink: #231c16;
+  --ink-soft: #5a4c3e;
+  --ink-faint: #847260;
+  --rule: #d0bfa6;
+  --rule-strong: #b49d7e;
+
+  /* Brass, Copper, Vermilion, Olive (zero blue/purple/violet/cyan/teal) */
+  --brass: #d89024;
+  --brass-light: #f0b857;
+  --brass-soft: #f9ebd0;
+  --bronze: #9c600f;
+  --copper: #b85a34;
+  --copper-soft: #f4e1d7;
+  --vermilion: #bf3d26;
+  --vermilion-deep: #8f2917;
+  --blush: #f7dfd9;
+  --olive: #56703d;
+  --olive-deep: #3e522b;
+  --sage: #e6ecdd;
+  --leather: #6f4528;
+  --leather-deep: #4e2f19;
+  --leather-stitch: #cfa167;
+
+  /* Typography */
+  --font-display: 'Iowan Old Style', 'Palatino Linotype', 'Book Antiqua', Palatino, Georgia, serif;
+  --font-ui: 'Avenir Next', 'Segoe UI Variable', 'Segoe UI', system-ui, -apple-system, sans-serif;
+  --font-mono: 'Cascadia Code', 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+
+  /* Physical shadows & radii */
+  --r-xs: 6px;
+  --r-sm: 9px;
+  --r-md: 13px;
+  --r-lg: 18px;
+  --shadow-slip: 0 2px 0 rgba(35, 28, 22, 0.14), 0 6px 14px rgba(35, 28, 22, 0.08);
+  --shadow-panel: 0 4px 0 rgba(35, 28, 22, 0.12), 0 14px 28px rgba(35, 28, 22, 0.09);
+  --shadow-btn: 0 3px 0 #231c16;
+  --shadow-btn-lg: 0 4px 0 #231c16;
+}

@@ -91,7 +91,7 @@ export function evaluateShift(shift, allCards, selected) {
     }
   }
 
-  // Determine the single punchiest consequence to display in the AI Reply + App Preview
+  // Determine the single punchiest consequence to display in the Bot reaction + ShipList monitor
   if (trunc.truncated && missingOrLossy.some((m) => m.wasTruncated)) {
     const victim = missingOrLossy.find((m) => m.wasTruncated).card
     return {
@@ -104,7 +104,7 @@ export function evaluateShift(shift, allCards, selected) {
       primaryCardId: victim.id,
       previewState: 'truncated',
       replyText: shift.replies.truncated,
-      reasonLabel: `Overflow sliced off ${trunc.shredded.length} newest message${trunc.shredded.length > 1 ? 's' : ''}!`,
+      reasonLabel: `Overflow shredded ${trunc.shredded.length} newest slip${trunc.shredded.length > 1 ? 's' : ''}`,
     }
   }
 
@@ -120,14 +120,14 @@ export function evaluateShift(shift, allCards, selected) {
       primaryCardId: bad.id,
       previewState: bad.previewFail || 'reverted_firebase',
       replyText: shift.replies[bad.id] || 'Reverting to your older plan!',
-      reasonLabel: `Outdated plan packed: ${bad.title}`,
+      reasonLabel: `Old plan packed: ${bad.title}`,
     }
   }
 
   if (missingOrLossy.length > 0) {
     const first = missingOrLossy[0]
     const lossyPrefix = first.isLossy
-      ? `✂ Trim cut "${first.card.compressed?.cutDetail || 'a key detail'}": `
+      ? `Cut "${first.card.compressed?.cutDetail || 'a key detail'}": `
       : ''
     return {
       ok: false,
@@ -171,11 +171,23 @@ export function getLoseReason(patience) {
 /**
  * Returns a plain-English next-step hint for players who feel stuck.
  */
-export function getHint(shift, allCards, selected) {
+export function getHint(shift, allCards, selected, context = {}) {
   if (shift.mode === 'capture') {
+    if (!context.snapshotSaved) {
+      return {
+        cardId: null,
+        text: `Click "Capture whole chat → ${shift.snapshotId}" on the left.`,
+      }
+    }
+    if (context.transferMode === 'briefing' && context.briefingPass < 2) {
+      return {
+        cardId: null,
+        text: 'The 2-pass briefing is still extracting — wait a moment, or switch to Full Markdown.',
+      }
+    }
     return {
       cardId: null,
-      text: `Click "Capture chat → ${shift.snapshotId}" on the left, then attach it on the right.`,
+      text: 'Pick Full Markdown or 2-Pass Briefing on the right, then click the send/attach button.',
     }
   }
 
@@ -240,7 +252,7 @@ export function getHint(shift, allCards, selected) {
 
   return {
     cardId: null,
-    text: 'Looks good! Click the Send button at the bottom right.',
+    text: 'Looks good — pull Send to hand these slips across.',
   }
 }
 

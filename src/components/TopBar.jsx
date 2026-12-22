@@ -1,4 +1,7 @@
+import { Fragment } from 'react'
+import { Check, Heart, Lightbulb, Volume2, VolumeX, Zap } from 'lucide-react'
 import { MAX_PATIENCE } from '../game/rules.js'
+import { CarryOverMark } from './DeskIcons.jsx'
 
 export default function TopBar({
   shifts,
@@ -19,66 +22,90 @@ export default function TopBar({
         type="button"
         className="brand-mark"
         onClick={onGoTitle}
-        aria-label="CarryOver — return to title screen"
+        aria-label="CarryOver — back to title"
       >
-        <span className="brand-dot" aria-hidden="true" />
+        <CarryOverMark size={28} />
         <span className="brand-name">CarryOver</span>
       </button>
 
-      <nav className="shift-switcher" aria-label="Choose level">
-        <span className="topbar-label mono" aria-hidden="true">
-          Level
-        </span>
-        {shifts.map((s, idx) => (
-          <button
-            key={s.id}
-            type="button"
-            className={`shift-pip${idx === shiftIndex ? ' is-active' : ''}${idx < shiftIndex ? ' is-done' : ''}${s.mode === 'capture' ? ' is-capture' : ''}`}
-            onClick={() => onJumpShift(idx)}
-            aria-current={idx === shiftIndex ? 'step' : undefined}
-            aria-label={`Level ${s.id}: ${s.title}`}
-            title={`Level ${s.id}: ${s.title}`}
-          >
-            {s.mode === 'capture' ? '⚡4' : s.id}
-          </button>
-        ))}
+      <nav className="route-track" aria-label="Level route">
+        {shifts.map((s, idx) => {
+          const isActive = idx === shiftIndex
+          const isDone = idx < shiftIndex
+          return (
+            <Fragment key={s.id}>
+              {idx > 0 && (
+                <span
+                  className={`route-connector${idx <= shiftIndex ? ' is-done' : ''}`}
+                  aria-hidden="true"
+                />
+              )}
+              <button
+                type="button"
+                className={`route-node${isActive ? ' is-active' : ''}${isDone ? ' is-done' : ''}${s.mode === 'capture' ? ' is-capture' : ''}`}
+                disabled={isActive}
+                onClick={() => {
+                  if (!isActive) onJumpShift(idx)
+                }}
+                aria-current={isActive ? 'step' : undefined}
+                aria-label={`Level ${s.id}: ${s.title}`}
+                title={`${s.id}. ${s.title}`}
+              >
+                {isDone ? (
+                  <Check size={15} strokeWidth={2.8} aria-hidden="true" />
+                ) : s.mode === 'capture' ? (
+                  <Zap size={15} strokeWidth={2.5} aria-hidden="true" />
+                ) : (
+                  s.id
+                )}
+              </button>
+            </Fragment>
+          )
+        })}
       </nav>
 
-      <button
-        type="button"
-        className="hint-btn"
-        onClick={onRequestHint}
-        aria-label="Show a helpful hint for the next step"
-      >
-        <span aria-hidden="true">💡</span> Hint
-      </button>
-
-      <div
-        className={`patience-pill is-${patTone}`}
-        role="progressbar"
-        aria-label="Patience remaining"
-        aria-valuenow={Math.round(patience)}
-        aria-valuemin={0}
-        aria-valuemax={MAX_PATIENCE}
-      >
-        <span className="patience-label mono">Patience</span>
-        <div className="patience-track" aria-hidden="true">
-          <div className="patience-fill" style={{ width: `${patiencePct}%` }} />
+      <div className="topbar-tools">
+        <div
+          className={`patience-meter is-${patTone}`}
+          role="progressbar"
+          aria-label="Patience remaining"
+          aria-valuenow={Math.round(patience)}
+          aria-valuemin={0}
+          aria-valuemax={MAX_PATIENCE}
+        >
+          <Heart size={15} strokeWidth={2.4} fill="currentColor" className="patience-heart" aria-hidden="true" />
+          <div className="patience-bar" aria-hidden="true">
+            <div className="patience-fill" style={{ width: `${patiencePct}%` }} />
+          </div>
+          <span className="patience-val mono">{Math.round(patience)}</span>
         </div>
-        <span className="patience-val mono">{Math.round(patience)}</span>
-      </div>
 
-      <button
-        type="button"
-        className="mute-btn"
-        onClick={onToggleMute}
-        aria-pressed={muted}
-        aria-label={muted ? 'Unmute sound effects' : 'Mute sound effects'}
-        title={muted ? 'Unmute (M)' : 'Mute (M)'}
-      >
-        <span aria-hidden="true">{muted ? '🔇' : '🔊'}</span>
-        <span className="sr-only">{muted ? 'Sound off' : 'Sound on'}</span>
-      </button>
+        <button
+          type="button"
+          className="tool-btn"
+          onClick={onRequestHint}
+          aria-label="Show hint for next step"
+          title="Hint (H)"
+        >
+          <Lightbulb size={16} strokeWidth={2.3} aria-hidden="true" />
+          <span className="tool-label">Hint</span>
+        </button>
+
+        <button
+          type="button"
+          className="tool-btn is-icon-only"
+          onClick={onToggleMute}
+          aria-pressed={muted}
+          aria-label={muted ? 'Unmute sound effects' : 'Mute sound effects'}
+          title={muted ? 'Unmute (M)' : 'Mute (M)'}
+        >
+          {muted ? (
+            <VolumeX size={17} strokeWidth={2.3} aria-hidden="true" />
+          ) : (
+            <Volume2 size={17} strokeWidth={2.3} aria-hidden="true" />
+          )}
+        </button>
+      </div>
     </header>
   )
 }

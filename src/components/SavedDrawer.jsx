@@ -1,93 +1,94 @@
+import { FileText, FolderCheck, Sparkles } from 'lucide-react'
+
 export default function SavedDrawer({
   shift,
   transferMode,
   briefingPass,
   onSetTransferMode,
-  onSendSnapshot,
   disabled,
+  folioRef,
 }) {
   return (
     <div
-      className="saved-drawer"
+      ref={folioRef}
+      className="folio-dock"
       draggable={!disabled}
       onDragStart={(e) => {
         e.dataTransfer.setData('text/snapshot', shift.snapshotId)
         e.dataTransfer.effectAllowed = 'copy'
       }}
     >
-      <div className="saved-head">
-        <span className="saved-id mono">
-          <span className="saved-dot" aria-hidden="true" />
-          Saved: <strong>{shift.snapshotId}</strong>
+      <div className="folio-head">
+        <span className="folio-id">
+          <FolderCheck size={18} strokeWidth={2.4} aria-hidden="true" />
+          Folio {shift.snapshotId}
         </span>
-        <span className="saved-pill mono">1-click local snapshot</span>
+        <span className="folio-drag-hint">Local browser snapshot</span>
       </div>
 
-      <div className="mode-toggle" role="tablist" aria-label="Transfer format">
+      <div className="format-switch" role="tablist" aria-label="Transfer format">
         <button
           type="button"
           role="tab"
           aria-selected={transferMode === 'markdown'}
-          className={`mode-btn${transferMode === 'markdown' ? ' is-active' : ''}`}
+          className={`format-opt${transferMode === 'markdown' ? ' is-active' : ''}`}
           onClick={() => onSetTransferMode('markdown')}
         >
-          📄 Full Markdown
+          <span className="format-opt-top">
+            <FileText size={14} strokeWidth={2.3} aria-hidden="true" />
+            Full Markdown
+          </span>
           <small className="mono">{shift.snapshotId}.md</small>
         </button>
+
         <button
           type="button"
           role="tab"
           aria-selected={transferMode === 'briefing'}
-          className={`mode-btn${transferMode === 'briefing' ? ' is-active' : ''}`}
+          className={`format-opt${transferMode === 'briefing' ? ' is-active' : ''}`}
           onClick={() => onSetTransferMode('briefing')}
         >
-          ✨ 2-Pass Briefing
-          <small className="mono">Optional · no transcript</small>
+          <span className="format-opt-top">
+            <Sparkles size={14} strokeWidth={2.3} aria-hidden="true" />
+            2-Pass Briefing
+          </span>
+          <small>Summary only</small>
         </button>
       </div>
 
       {transferMode === 'markdown' ? (
-        <div className="snapshot-preview mono">
-          <div className="snap-line">
-            # {shift.snapshotId}.md — {shift.cards.length} messages preserved
-          </div>
-          <div className="snap-sub">
-            Includes full transcript, decisions, errors &amp; failed attempts.
-          </div>
+        <div className="folio-preview-md">
+          <strong># {shift.snapshotId}.md — {shift.cards.length} messages</strong>
+          <span>
+            Full verbatim transcript preserved: goal, stack, errors, decisions, and failed attempts.
+          </span>
         </div>
       ) : (
         <div className="briefing-grid">
           {briefingPass < 2 ? (
-            <div className="briefing-loading mono">
+            <div className="briefing-loading">
               <span className="mini-spinner" aria-hidden="true" />
-              Running 2-pass extraction (sent to Gemini API in real life)...
+              Extracting 2-pass briefing (uses your Gemini API key in Cross Context)...
             </div>
           ) : (
             <>
-              {shift.briefingBuckets.map((b) => (
-                <div key={b.key} className="briefing-cell">
-                  <span className="briefing-key mono">{b.key}</span>
+              {shift.briefingBuckets.map((b, i) => (
+                <div
+                  key={b.key}
+                  className="briefing-cell"
+                  style={{ animationDelay: `${i * 55}ms` }}
+                >
+                  <span className="briefing-key">{b.key}</span>
                   <span className="briefing-val">{b.value}</span>
                 </div>
               ))}
-              <p className="briefing-note mono">
-                Note: briefing summarizes key facts without the full transcript.
+              <p className="briefing-note">
+                Note: 2-pass briefing summarizes facts without the full transcript.
               </p>
             </>
           )}
         </div>
       )}
-
-      <button
-        type="button"
-        className="btn-transfer-now"
-        disabled={disabled || (transferMode === 'briefing' && briefingPass < 2)}
-        onClick={() => onSendSnapshot(transferMode)}
-      >
-        {transferMode === 'briefing'
-          ? `Send briefing → ${shift.targetPlatform === 'gemini' ? 'Gemini' : 'target AI'}`
-          : `Attach ${shift.snapshotId}.md & send →`}
-      </button>
     </div>
   )
 }

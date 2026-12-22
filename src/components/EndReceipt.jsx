@@ -1,7 +1,11 @@
+import { AlertTriangle, CheckCircle2, ExternalLink, Play, RotateCcw, Zap } from 'lucide-react'
+
 export default function EndReceipt({
   didWin,
   patience,
   stats,
+  allCleared = false,
+  hasManualRun = !stats?.skippedManual,
   onRestart,
   onRetryShift,
   onJumpShift,
@@ -9,30 +13,34 @@ export default function EndReceipt({
   if (!didWin) {
     return (
       <main className="end-stage">
-        <section className="receipt-card is-lose" aria-labelledby="end-heading">
-          <span className="receipt-eyebrow mono is-danger">
-            OUT OF PATIENCE
-          </span>
+        <section className="receipt-sheet" aria-labelledby="end-heading">
+          <div className="receipt-head">
+            <span className="receipt-stamp is-lose">
+              <AlertTriangle size={14} strokeWidth={2.5} aria-hidden="true" />
+              Out of patience
+            </span>
+          </div>
           <h1 id="end-heading" className="receipt-title">
-            You got tired of repeating yourself.
+            Repeating yourself got exhausting.
           </h1>
           <p className="receipt-lead">
-            Every confused reply drained patience. Try using the <strong>Hint</strong> button, skipping old plans, or jumping straight to Level 4 to see the one-click handoff.
+            Every confused bot reply drained stamina. Retry this level with the Hint button, skip creased old plans, or jump straight to Level 4 to try One-Click Capture.
           </p>
-
           <div className="receipt-actions">
-            <button type="button" className="btn-hero" onClick={onRetryShift}>
-              ↺ Retry This Level
+            <button type="button" className="btn-ink" onClick={onRetryShift}>
+              <RotateCcw size={16} strokeWidth={2.4} aria-hidden="true" />
+              Retry Level
             </button>
             <button
               type="button"
-              className="btn-hero-ghost"
+              className="btn-brass"
               onClick={() => onJumpShift(3)}
             >
-              ⚡ Try One-Click Demo (Level 4)
+              <Zap size={16} strokeWidth={2.4} aria-hidden="true" />
+              Try Level 4
             </button>
-            <button type="button" className="btn-link-subtle" onClick={onRestart}>
-              Back to title
+            <button type="button" className="btn-paper" onClick={onRestart}>
+              Title
             </button>
           </div>
         </section>
@@ -40,58 +48,79 @@ export default function EndReceipt({
     )
   }
 
-  const manualTimeText = stats.skippedManual
+  const manualTimeText = !hasManualRun
     ? 'Skipped'
     : `${Math.max(1, Math.round(stats.manualSeconds))}s`
+  const stampText = allCleared
+    ? 'All 4 deliveries complete'
+    : hasManualRun
+      ? 'Handoff complete'
+      : 'One-click capture demo'
 
   return (
     <main className="end-stage">
-      <section className="receipt-card is-win" aria-labelledby="end-heading">
-        <div className="receipt-stamp mono">🚀 ALL 4 LEVELS COMPLETE</div>
+      <section className="receipt-sheet" aria-labelledby="end-heading">
+        <div className="receipt-head">
+          <span className="receipt-stamp">
+            <CheckCircle2 size={14} strokeWidth={2.5} aria-hidden="true" />
+            {stampText}
+          </span>
+          <span className="mono" style={{ fontSize: '0.78rem', color: 'var(--ink-faint)' }}>
+            MANIFEST #01
+          </span>
+        </div>
+
         <h1 id="end-heading" className="receipt-title">
-          See the difference?
+          {hasManualRun ? 'Feel the difference?' : 'One click. Zero re-explaining.'}
         </h1>
 
         <div className="compare-grid">
-          <div className="compare-col is-manual">
-            <div className="compare-head mono">LEVELS 1–3 · DOING IT BY HAND</div>
+          <div className="compare-col">
+            <div className="compare-head">
+              {!hasManualRun
+                ? 'Manual · Skipped'
+                : allCleared
+                  ? 'Levels 1–3 · By Hand'
+                  : 'Manual Run'}
+            </div>
             <ul className="compare-list">
               <li>
-                <span>Time spent sorting</span>
+                <span>Sorting time</span>
                 <strong className="mono">{manualTimeText}</strong>
               </li>
               <li>
-                <span>Clicks / drags</span>
-                <strong className="mono">{stats.skippedManual ? '—' : stats.cardsTouched}</strong>
+                <span>Slips moved</span>
+                <strong className="mono">{hasManualRun ? stats.cardsTouched : '—'}</strong>
               </li>
               <li>
-                <span>Confused AI replies</span>
-                <strong className="mono">{stats.skippedManual ? '—' : stats.failedSends}</strong>
+                <span>Confused replies</span>
+                <strong className="mono">{hasManualRun ? stats.failedSends : '—'}</strong>
               </li>
               <li>
-                <span>Extra chatter sent</span>
-                <strong className="mono">{stats.skippedManual ? '—' : stats.fluffTokensWasted}</strong>
+                <span>Junk packed</span>
+                <strong className="mono">{hasManualRun ? stats.fluffTokensWasted : '—'}</strong>
               </li>
               <li>
-                <span>Cut-off messages</span>
-                <strong className="mono">{stats.skippedManual ? '—' : stats.truncations}</strong>
+                <span>Shredded overflows</span>
+                <strong className="mono">{hasManualRun ? stats.truncations : '—'}</strong>
               </li>
             </ul>
           </div>
 
           <div className="compare-col is-capture">
-            <div className="compare-head mono">LEVEL 4 · ONE-CLICK CAPTURE</div>
+            <div className="compare-head">
+              <Zap size={13} strokeWidth={2.5} aria-hidden="true" />
+              Level 4 · Capture
+            </div>
             <ul className="compare-list">
               <li>
-                <span>Saved snapshot ID</span>
+                <span>Snapshot ID</span>
                 <strong className="mono">con_01</strong>
               </li>
               <li>
-                <span>Transfer format</span>
+                <span>Format</span>
                 <strong className="mono">
-                  {stats.transferMode === 'briefing'
-                    ? '2-Pass Briefing'
-                    : 'Full .md file'}
+                  {stats.transferMode === 'briefing' ? '2-Pass Briefing' : 'Full .md'}
                 </strong>
               </li>
               <li>
@@ -99,40 +128,41 @@ export default function EndReceipt({
                 <strong className="mono">{stats.captureSeconds || 1}s</strong>
               </li>
               <li>
-                <span>Confused AI replies</span>
+                <span>Confused replies</span>
                 <strong className="mono">0</strong>
               </li>
               <li>
-                <span>Patience remaining</span>
+                <span>Patience left</span>
                 <strong className="mono">{Math.round(patience)} / 100</strong>
               </li>
             </ul>
           </div>
         </div>
 
-        <p className="safe-about">
-          <strong>Cross Context</strong> is a browser extension that carries a
-          conversation from one AI chat to another.{' '}
+        <p className="receipt-about">
+          <strong>Cross Context</strong> is a browser extension that carries a conversation from one AI chat to another.{' '}
           <a
             href="https://github.com/Shriraj888/Cross-Context"
             target="_blank"
             rel="noreferrer"
-            className="safe-link"
+            className="receipt-link"
           >
-            View on GitHub ↗
+            GitHub
+            <ExternalLink size={13} strokeWidth={2.3} aria-hidden="true" />
           </a>
         </p>
 
         <div className="receipt-actions">
-          <button type="button" className="btn-hero" onClick={onRestart}>
-            ▶ Play Again
+          <button type="button" className="btn-ink" onClick={onRestart}>
+            <Play size={16} strokeWidth={2.5} fill="currentColor" aria-hidden="true" />
+            Play Again
           </button>
           <button
             type="button"
-            className="btn-hero-ghost"
+            className="btn-brass"
             onClick={() => onJumpShift(2)}
           >
-            Replay Level 3 (Flood)
+            Replay Flood Level
           </button>
         </div>
       </section>
