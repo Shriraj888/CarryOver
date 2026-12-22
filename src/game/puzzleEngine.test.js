@@ -78,6 +78,27 @@ describe('CarryOver: Cut the Context physics engine', () => {
     expect(s.phase).toBe('failing')
     expect(s.loseReason).toBe('spike')
   })
+
+  it('tracks scrape -> carry -> inject -> done pipeline stages and collected metadata', () => {
+    const s = createPuzzleState(LEVELS[0], { targetPersona: 'grok' })
+    expect(s.pipelineStage).toBe('scrape')
+    expect(s.target.persona).toBe('grok')
+    expect(s.scrapeProgress).toBe(0)
+    expect(s.transferFlights.length).toBe(1)
+
+    // Complete scrape sweep
+    runFrames(s, 65)
+    expect(s.pipelineStage).toBe('carry')
+    expect(s.scrapeProgress).toBe(1)
+
+    // Cut rope and let capsule collect all 3 chips & inject into Grok
+    cutAtSegment(s, 560, 180, 720, 180)
+    runFrames(s, 120)
+    expect(s.phase).toBe('win')
+    expect(s.pipelineStage).toBe('done')
+    expect(s.injectProgress).toBe(1)
+    expect(s.collectedMeta.length).toBe(3)
+  })
 })
 
 describe('Level solvability diagnostic (replaying recorded solutions)', () => {

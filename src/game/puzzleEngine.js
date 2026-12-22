@@ -285,6 +285,25 @@ export function createPuzzleState(levelDef, { isTitle = false, targetPersona } =
     cuts: 0,
     puffs: 0,
     chipsCollected: 0,
+    collectedMeta: [],
+    scrapeProgress: isTitle ? 1 : 0,
+    injectProgress: 0,
+    pipelineStage: isTitle ? 'carry' : 'scrape', // 'scrape' | 'carry' | 'inject' | 'done'
+    transferFlights: isTitle
+      ? []
+      : [
+          {
+            kind: 'scrape',
+            x1: 72,
+            y1: 230,
+            x2: capX,
+            y2: capY,
+            t: 0,
+            dur: 0.72,
+            label: 'con_01',
+            color: PALETTE.brassLight,
+          },
+        ],
     loseReason: null, // 'out' | 'spike' | 'shredder' | 'bug'
     failTimer: 0,
     eatTimer: 0,
@@ -612,6 +631,12 @@ function integrateParticlesAndFx(state, dt) {
     if (pop.life <= 0) state.popups.splice(i, 1)
   }
 
+  for (let i = state.transferFlights.length - 1; i >= 0; i -= 1) {
+    const fl = state.transferFlights[i]
+    fl.t += dt
+    if (fl.t >= fl.dur) state.transferFlights.splice(i, 1)
+  }
+
   for (const a of state.airs) {
     a.squash = Math.max(0, a.squash - dt * 4.5)
   }
@@ -872,6 +897,8 @@ export function stepPuzzle(state, dt = FIXED_DT) {
   if (state.phase === 'win' || state.phase === 'lose') {
     if (state.phase === 'win') {
       state.target.chewPhase += dt * 4
+      state.injectProgress = Math.min(1, state.injectProgress + dt * 2.4)
+      state.pipelineStage = 'done'
     }
     return state
   }
@@ -886,6 +913,8 @@ export function stepPuzzle(state, dt = FIXED_DT) {
 
   if (state.phase === 'eating') {
     state.eatTimer += dt
+    state.pipelineStage = 'inject'
+    state.injectProgress = Math.min(0.82, state.eatTimer / 0.44)
     const t = clamp(state.eatTimer / 0.24, 0, 1)
     const ease = t * t * (3 - 2 * t)
     state.capsule.x = state.eatStartX + (state.target.x - state.eatStartX) * ease
@@ -896,6 +925,8 @@ export function stepPuzzle(state, dt = FIXED_DT) {
     state.target.chewPhase += dt * 18
     if (state.eatTimer >= 0.44) {
       state.phase = 'win'
+      state.injectProgress = 1
+      state.pipelineStage = 'done'
       state.target.mood = 'eating'
       state.target.bounceY = -10
       emit(state, 'victory')
@@ -906,6 +937,12 @@ export function stepPuzzle(state, dt = FIXED_DT) {
 
   if (state.phase === 'play') {
     state.runTime += dt
+    if (state.scrapeProgress < 1) {
+      state.scrapeProgress = Math.min(1, state.scrapeProgress + dt * 1.15)
+      if (state.scrapeProgress >= 1) {
+        state.pipelineStage = 'carry'
+      }
+    }
   }
 
   const subDt = dt / SUBSTEPS
@@ -998,6 +1035,18 @@ export function stepPuzzle(state, dt = FIXED_DT) {
     if (dist(cap.x, cap.y, c.x, c.y) <= CHIP_COLLECT_DIST) {
       c.collected = true
       state.chipsCollected += 1
+      state.collectedMeta.push({ tag: c.tag, label: c.label, detail: c.detail, fill: c.fill })
+      state.transferFlights.push({
+        kind: 'chip',
+        x1: c.x,
+        y1: c.y,
+        x2: 1208,
+        y2: 280 + state.chipsCollected * 28,
+        t: 0,
+        dur: 0.58,
+        label: c.label,
+        color: c.fill,
+      })
       emit(state, 'pickup', { count: state.chipsCollected })
       spawnParticles(state, c.x, c.y, 14, c.fill, PALETTE.paper, 200, 180)
       spawnPopup(state, c.x, c.y - 22, `+${c.label}`, PALETTE.brassLight, PALETTE.ink, 1.0)
@@ -1016,12 +1065,26 @@ export function stepPuzzle(state, dt = FIXED_DT) {
     }
     for (const rp of state.ropes) rp.cut = true
     state.phase = 'eating'
+    state.scrapeProgress = 1
+    state.pipelineStage = 'inject'
     state.eatTimer = 0
     state.eatStartX = cap.x
     state.eatStartY = cap.y
+    state.transferFlights.push({
+      kind: 'inject',
+      x1: tg.x,
+      y1: tg.y - 12,
+      x2: 1208,
+      y2: 245,
+      t: 0,
+      dur: 0.52,
+      label: 'con_01.md',
+      color: PALETTE.oliveBright,
+    })
     tg.mood = 'open'
     tg.bounceY = -8
     emit(state, 'chomp')
+    spawnPopup(state, tg.x, tg.y - 82, 'INJECTING con_01.md', PALETTE.oliveSoft, PALETTE.olive, 0.96)
     spawnParticles(state, tg.x, tg.y - 16, 12, PALETTE.oliveBright, PALETTE.brassLight, 170, 260)
     return state
   }

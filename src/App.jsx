@@ -26,6 +26,8 @@ function snapshotHud(s) {
   return {
     phase: s.phase,
     chipsCollected: s.chipsCollected,
+    collectedTags: s.collectedMeta.map((m) => m.tag),
+    pipelineStage: s.pipelineStage,
     cuts: s.cuts,
     runTime: s.runTime,
     hintVisible: s.hintVisible,
@@ -408,6 +410,7 @@ export default function App() {
           level={currentLevel}
           targetId={selectedTarget}
           chipsCollected={hud.chipsCollected}
+          collectedTags={hud.collectedTags}
           cuts={hud.cuts}
           runTime={hud.runTime}
           totalStars={totalStars}

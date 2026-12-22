@@ -56,6 +56,21 @@ export default function HudOverlay({
           </div>
         </div>
 
+        {/* Top-Center: Live Scrape -> Carry -> Inject Pipeline Indicator */}
+        <div className="ct-pipeline" aria-live="polite">
+          <span className={`ct-pipe-step${hud.pipelineStage === 'scrape' ? ' is-active' : ' is-done'}`}>
+            1. SCRAPE
+          </span>
+          <span className="ct-pipe-sep">→</span>
+          <span className={`ct-pipe-step${hud.pipelineStage === 'carry' ? ' is-active' : hud.pipelineStage === 'inject' || hud.pipelineStage === 'done' ? ' is-done' : ''}`}>
+            2. con_01
+          </span>
+          <span className="ct-pipe-sep">→</span>
+          <span className={`ct-pipe-step${hud.pipelineStage === 'inject' ? ' is-active' : hud.pipelineStage === 'done' ? ' is-done' : ''}`}>
+            3. INJECT
+          </span>
+        </div>
+
         {/* Top-Right: Hint, Restart, Mute, Level Select */}
         <div className="ct-cluster">
           <button

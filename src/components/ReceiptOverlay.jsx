@@ -1,13 +1,47 @@
 import { ArrowRight, ExternalLink, Grid3X3, Play, RotateCcw, Star } from 'lucide-react'
 import { useState } from 'react'
-import { AI_PERSONAS } from '../game/puzzleConstants.js'
+import { AI_PERSONAS, CHIP_META } from '../game/puzzleConstants.js'
 import AiLogo from './AiLogo.jsx'
+
+function HandoffBridge({ fromP, toP, chips, collectedTags = [], formatLabel = 'con_01.md' }) {
+  return (
+    <div className="ct-handoff-box">
+      <div className="ct-handoff-strip">
+        <span className="ct-handoff-node" style={{ background: fromP.belly, borderColor: fromP.body }}>
+          <AiLogo id={fromP.id} size={15} color={fromP.body} />
+          <strong>{fromP.name}</strong>
+          <small>SCRAPED</small>
+        </span>
+        <span className="ct-handoff-pipe mono">
+          ── {formatLabel} ──▶
+        </span>
+        <span className="ct-handoff-node" style={{ background: toP.belly, borderColor: toP.body }}>
+          <AiLogo id={toP.id} size={15} color={toP.body} />
+          <strong>{toP.name}</strong>
+          <small>INJECTED</small>
+        </span>
+      </div>
+      <div className="ct-injected-list">
+        {chips.map((c) => {
+          const meta = CHIP_META[c.tag] || CHIP_META.goal
+          const got = collectedTags.includes(c.tag)
+          return (
+            <span key={c.id} className={`ct-inj-chip${got ? ' is-got' : ''}`}>
+              {got ? `✓ ${meta.label}: ${meta.detail}` : `○ ${meta.label}`}
+            </span>
+          )
+        })}
+      </div>
+    </div>
+  )
+}
 
 export default function ReceiptOverlay({
   isFinale,
   level,
   targetId,
   chipsCollected,
+  collectedTags = [],
   cuts,
   runTime,
   totalStars,
@@ -17,6 +51,7 @@ export default function ReceiptOverlay({
   onLevels,
 }) {
   const [format, setFormat] = useState('md')
+  const fromP = AI_PERSONAS[level.from] || AI_PERSONAS.claude
   const toP = AI_PERSONAS[targetId || level.to] || AI_PERSONAS.chatgpt
 
   if (!isFinale) {
@@ -25,7 +60,7 @@ export default function ReceiptOverlay({
         <div className="ct-card is-compact">
           <div className="ct-tag is-ok">
             <AiLogo id={toP.id} size={13} color={toP.trim} />
-            DELIVERED TO {toP.domain.toUpperCase()}
+            INJECTED INTO {toP.domain.toUpperCase()}
           </div>
           <h2 className="ct-card-h">
             {chipsCollected === 3 ? 'Flawless Handoff!' : chipsCollected >= 1 ? 'Context Carried!' : 'Made It Across!'}
@@ -51,6 +86,13 @@ export default function ReceiptOverlay({
               )
             })}
           </div>
+
+          <HandoffBridge
+            fromP={fromP}
+            toP={toP}
+            chips={level.chips || []}
+            collectedTags={collectedTags}
+          />
 
           <div className="ct-stat-strip">
             <div><span>CHIPS</span><strong>{chipsCollected}/3</strong></div>
@@ -88,8 +130,16 @@ export default function ReceiptOverlay({
           <span className="ct-inline-logo">
             <AiLogo id={toP.id} size={24} color={toP.body} />
           </span>{' '}
-          context landed intact in {toP.domain}!
+          con_01 landed intact in {toP.domain}!
         </h2>
+
+        <HandoffBridge
+          fromP={fromP}
+          toP={toP}
+          chips={level.chips || []}
+          collectedTags={collectedTags}
+          formatLabel={format === 'md' ? 'con_01.md' : '2-pass'}
+        />
 
         <div className="ct-big-stars" aria-label={`${chipsCollected} of 3 chips on finale`}>
           {[0, 1, 2].map((i) => {
@@ -120,7 +170,7 @@ export default function ReceiptOverlay({
             className={`ct-fmt-btn${format === 'md' ? ' is-active' : ''}`}
             onClick={() => setFormat('md')}
           >
-            Full Markdown (<code>context.md</code>)
+            Full Markdown (<code>con_01.md</code>)
           </button>
           <button
             type="button"
@@ -136,7 +186,7 @@ export default function ReceiptOverlay({
         <p className="ct-format-note">
           {format === 'md' ? (
             <>
-              <strong>Standard transfer:</strong> attaches the saved conversation snapshot as <code>context.md</code> including the <strong>full transcript</strong> (stays local in the browser until sent).
+              <strong>Standard transfer:</strong> attaches the saved conversation snapshot as <code>con_01.md</code> including the <strong>full transcript</strong> (stays local in the browser until sent).
             </>
           ) : (
             <>
