@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import HudOverlay from './components/HudOverlay.jsx'
 import LevelSelectOverlay from './components/LevelSelectOverlay.jsx'
+import ProblemModal from './components/ProblemModal.jsx'
 import ReceiptOverlay from './components/ReceiptOverlay.jsx'
 import TargetPickerOverlay from './components/TargetPickerOverlay.jsx'
 import TitleOverlay from './components/TitleOverlay.jsx'
@@ -91,6 +92,7 @@ export default function App() {
   const [selectedSource, setSelectedSource] = useState(LEVELS[0].from)
   const [selectedTarget, setSelectedTarget] = useState(LEVELS[0].to)
   const [mode, setMode] = useState('traditional')
+  const [problemOpen, setProblemOpen] = useState(false)
   const [approachPrompt, setApproachPrompt] = useState(false)
   const [scrapSpeed, setScrapSpeed] = useState(1)
   const [muted, setMuted] = useState(sound.muted)
@@ -494,9 +496,31 @@ export default function App() {
           maxStars={maxStars}
           onPlay={() => {
             sound.click(1.1)
+            setProblemOpen(false)
             openTargetPicker(0, undefined, 'traditional')
           }}
-          onOpenLevels={openLevels}
+          onOpenLevels={() => {
+            setProblemOpen(false)
+            openLevels()
+          }}
+          onOpenProblem={() => {
+            sound.click(1.06)
+            setProblemOpen(true)
+          }}
+        />
+      )}
+
+      {problemOpen && (
+        <ProblemModal
+          onClose={() => {
+            sound.click(0.96)
+            setProblemOpen(false)
+          }}
+          onPlay={() => {
+            sound.click(1.12)
+            setProblemOpen(false)
+            openTargetPicker(0, undefined, 'traditional')
+          }}
         />
       )}
 

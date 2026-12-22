@@ -1,4 +1,4 @@
-import { ArrowRight, Bot, ExternalLink, Grid3X3, Play, RotateCcw, Scissors, Star } from 'lucide-react'
+import { ArrowDown, ArrowRight, Bot, Grid3X3, Play, RotateCcw, Scissors, Star } from 'lucide-react'
 import { useState } from 'react'
 import { AI_PERSONAS, CHIP_META } from '../game/puzzleConstants.js'
 import AiLogo from './AiLogo.jsx'
@@ -13,7 +13,10 @@ function HandoffBridge({ fromP, toP, chips, collectedTags = [], formatLabel = 'c
           <small>SCRAPED</small>
         </span>
         <span className="ct-handoff-pipe mono">
-          {viaScrapper ? '── SCRAPPER ──▶' : `── ${formatLabel} ──▶`}
+          <span className="ct-pipe-line" aria-hidden="true" />
+          <span className="ct-pipe-pill">{viaScrapper ? 'SCRAPPER' : formatLabel}</span>
+          <ArrowRight className="ct-pipe-arrow-r" size={14} strokeWidth={2.8} aria-hidden="true" />
+          <ArrowDown className="ct-pipe-arrow-d" size={14} strokeWidth={2.8} aria-hidden="true" />
         </span>
         <span className="ct-handoff-node" style={{ background: toP.belly, borderColor: toP.body }}>
           <AiLogo id={toP.id} size={15} color={toP.body} />
@@ -240,7 +243,7 @@ export default function ReceiptOverlay({
           </div>
         </div>
 
-        <div className="ct-format-toggle" role="tablist" aria-label="Cross Context transfer mode">
+        <div className="ct-format-toggle" role="tablist" aria-label="Proposed transfer mode">
           <button
             type="button"
             role="tab"
@@ -264,20 +267,17 @@ export default function ReceiptOverlay({
         <p className="ct-format-note">
           {format === 'md' ? (
             <>
-              <strong>Standard transfer:</strong> attaches the saved conversation snapshot as <code>con_01.md</code> including the <strong>full transcript</strong> (stays local in the browser until sent).
+              <strong>Planned standard transfer:</strong> would attach the saved conversation snapshot as <code>con_01.md</code> including the <strong>full transcript</strong>, kept local in the browser until sent.
             </>
           ) : (
             <>
-              <strong>Optional AI handoff:</strong> uses your own Gemini API key to distill stack, errors, decisions, and next steps into a compact briefing — <strong>summary only</strong> (does not include the full transcript).
+              <strong>Planned AI handoff option:</strong> would use a user-supplied API key to distill stack, errors, decisions, and next steps into a compact briefing — <strong>summary only</strong> (without the full transcript).
             </>
           )}
         </p>
 
         <p className="ct-credit">
-          <strong>Cross Context</strong> is a browser extension that carries a conversation from one AI chat to another.{' '}
-          <a href="https://github.com/Shriraj888/Cross-Context" target="_blank" rel="noreferrer">
-            GitHub <ExternalLink size={12} strokeWidth={2.4} aria-hidden="true" />
-          </a>
+          <strong>Concept Preview:</strong> We haven&apos;t built the extension or solution yet — this demonstrates our proposed approach for carrying conversations across AI chats.
         </p>
 
         <div className="ct-btn-row">

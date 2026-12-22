@@ -64,7 +64,7 @@ const FIX_STEPS = [
   { n: '3', label: 'Inject', text: 'into the next AI with 0 re-typing' },
 ]
 
-export default function TitleOverlay({ totalStars = 0, maxStars = 24, onPlay, onOpenLevels }) {
+export default function TitleOverlay({ totalStars = 0, maxStars = 24, onPlay, onOpenLevels, onOpenProblem }) {
   return (
     <div className="ct-title-layer">
       {/* ── Top Title Header ──────────────────────────────────────────────── */}
@@ -79,7 +79,12 @@ export default function TitleOverlay({ totalStars = 0, maxStars = 24, onPlay, on
         </p>
 
         {/* Compact problem strip shown on narrow screens where side cards hide */}
-        <div className="ct-prob-strip" aria-label="Common AI context problems">
+        <button
+          type="button"
+          className="ct-prob-strip"
+          onClick={onOpenProblem}
+          aria-label="Open Problem modal to see common AI context problems"
+        >
           <span className="ct-prob-chip is-danger">
             <Gauge size={12} strokeWidth={2.6} aria-hidden="true" />
             Context Full
@@ -96,7 +101,7 @@ export default function TitleOverlay({ totalStars = 0, maxStars = 24, onPlay, on
             <CopyX size={12} strokeWidth={2.6} aria-hidden="true" />
             Copy-Paste Mess
           </span>
-        </div>
+        </button>
       </div>
 
       {/* ── Left Desk Panel: Real-World Problems We Face ──────────────────── */}
@@ -140,11 +145,11 @@ export default function TitleOverlay({ totalStars = 0, maxStars = 24, onPlay, on
         </div>
       </aside>
 
-      {/* ── Right Desk Panel: Platform Caps & How CarryOver Fixes It ──────── */}
-      <aside className="ct-home-side is-right" aria-label="How CarryOver solves it">
+      {/* ── Right Desk Panel: Platform Caps & Our Proposed Approach ───────── */}
+      <aside className="ct-home-side is-right" aria-label="Our proposed approach to solve it">
         <div className="ct-side-banner is-solution">
           <Sparkles size={15} strokeWidth={2.7} aria-hidden="true" />
-          <span>HOW CARRYOVER FIXES IT</span>
+          <span>OUR PROPOSED APPROACH</span>
         </div>
 
         <div className="ct-side-body">
@@ -169,7 +174,7 @@ export default function TitleOverlay({ totalStars = 0, maxStars = 24, onPlay, on
           </section>
 
           <section className="ct-sol-block is-fix">
-            <span className="ct-sol-kicker mono">3-STEP HANDOFF</span>
+            <span className="ct-sol-kicker mono">HOW WE&apos;LL SOLVE IT (CONCEPT)</span>
             <div className="ct-fix-steps">
               {FIX_STEPS.map((s) => (
                 <div key={s.n} className="ct-fix-step">
@@ -209,6 +214,10 @@ export default function TitleOverlay({ totalStars = 0, maxStars = 24, onPlay, on
             <span className="mono" style={{ fontSize: '0.8rem', opacity: 0.85 }}>
               {totalStars}/{maxStars}
             </span>
+          </button>
+          <button type="button" className="ct-btn ct-btn-paper" onClick={onOpenProblem}>
+            <AlertTriangle size={17} strokeWidth={2.6} aria-hidden="true" />
+            PROBLEM
           </button>
         </div>
         <div className="ct-title-hint">
