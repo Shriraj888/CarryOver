@@ -1,0 +1,920 @@
+import { AI_LOGO_PATHS, AI_PERSONAS, BOX, PALETTE, WORLD_H, WORLD_W } from './puzzleConstants.js'
+import { getHazardPos } from './puzzleEngine.js'
+
+const INK = PALETTE.ink
+
+function roundRect(ctx, x, y, w, h, r) {
+  const rad = Math.min(r, w / 2, h / 2)
+  ctx.beginPath()
+  ctx.moveTo(x + rad, y)
+  ctx.arcTo(x + w, y, x + w, y + h, rad)
+  ctx.arcTo(x + w, y + h, x, y + h, rad)
+  ctx.arcTo(x, y + h, x, y, rad)
+  ctx.arcTo(x, y, x + w, y, rad)
+  ctx.closePath()
+}
+
+function inkedRect(ctx, x, y, w, h, r, fill, lw = 2.6, stroke = INK) {
+  roundRect(ctx, x, y, w, h, r)
+  ctx.fillStyle = fill
+  ctx.fill()
+  if (lw > 0) {
+    ctx.lineWidth = lw
+    ctx.strokeStyle = stroke
+    ctx.stroke()
+  }
+}
+
+function drawDeskAndBox(ctx, state) {
+  // Sunlit drafting desk outer margin
+  const deskGrad = ctx.createRadialGradient(WORLD_W * 0.2, 0, 40, WORLD_W * 0.5, WORLD_H * 0.5, 920)
+  deskGrad.addColorStop(0, '#FFF8E8')
+  deskGrad.addColorStop(0.55, PALETTE.desk)
+  deskGrad.addColorStop(1, PALETTE.deskDeep)
+  ctx.fillStyle = deskGrad
+  ctx.fillRect(0, 0, WORLD_W, WORLD_H)
+
+  // Subtle architectural grid on the outer desk
+  ctx.save()
+  ctx.strokeStyle = PALETTE.deskGrid
+  ctx.lineWidth = 1
+  for (let gx = 0; gx <= WORLD_W; gx += 32) {
+    ctx.beginPath(); ctx.moveTo(gx, 0); ctx.lineTo(gx, WORLD_H); ctx.stroke()
+  }
+  for (let gy = 0; gy <= WORLD_H; gy += 32) {
+    ctx.beginPath(); ctx.moveTo(0, gy); ctx.lineTo(WORLD_W, gy); ctx.stroke()
+  }
+  ctx.restore()
+
+  // Corrugated box outer drop shadow
+  ctx.fillStyle = 'rgba(35, 28, 22, 0.22)'
+  roundRect(ctx, BOX.x + 8, BOX.y + 12, BOX.w, BOX.h, BOX.r + 4)
+  ctx.fill()
+
+  // Corrugated cardboard outer lip / thickness
+  inkedRect(ctx, BOX.x - 10, BOX.y - 10, BOX.w + 20, BOX.h + 24, BOX.r + 6, PALETTE.boxCorrugated, 3.8, INK)
+  // Corrugation edge flutes along bottom rim
+  ctx.save()
+  ctx.strokeStyle = PALETTE.boxCorrugatedDark
+  ctx.lineWidth = 2
+  for (let fx = BOX.x + 12; fx < BOX.x + BOX.w - 12; fx += 14) {
+    ctx.beginPath()
+    ctx.moveTo(fx, BOX.y + BOX.h + 2)
+    ctx.lineTo(fx, BOX.y + BOX.h + 12)
+    ctx.stroke()
+  }
+  ctx.restore()
+
+  // Recessed kraft cardboard interior
+  ctx.save()
+  roundRect(ctx, BOX.x, BOX.y, BOX.w, BOX.h, BOX.r)
+  const wallGrad = ctx.createLinearGradient(0, BOX.y, 0, BOX.y + BOX.h)
+  wallGrad.addColorStop(0, PALETTE.boxWallTop)
+  wallGrad.addColorStop(1, PALETTE.boxWallBot)
+  ctx.fillStyle = wallGrad
+  ctx.fill()
+  ctx.clip()
+
+  // Soft inner wall shadow (gives real cardboard box depth!)
+  const topShadow = ctx.createLinearGradient(0, BOX.y, 0, BOX.y + 42)
+  topShadow.addColorStop(0, PALETTE.boxInnerShadow)
+  topShadow.addColorStop(1, 'rgba(84,56,28,0)')
+  ctx.fillStyle = topShadow
+  ctx.fillRect(BOX.x, BOX.y, BOX.w, 42)
+
+  const leftShadow = ctx.createLinearGradient(BOX.x, 0, BOX.x + 36, 0)
+  leftShadow.addColorStop(0, PALETTE.boxInnerShadow)
+  leftShadow.addColorStop(1, 'rgba(84,56,28,0)')
+  ctx.fillStyle = leftShadow
+  ctx.fillRect(BOX.x, BOX.y, 36, BOX.h)
+
+  // Faint cardboard kraft lines & drafting dots
+  ctx.strokeStyle = 'rgba(130, 96, 56, 0.08)'
+  ctx.lineWidth = 1.5
+  for (let ky = BOX.y + 24; ky < BOX.y + BOX.h; ky += 36) {
+    ctx.beginPath(); ctx.moveTo(BOX.x, ky); ctx.lineTo(BOX.x + BOX.w, ky); ctx.stroke()
+  }
+
+  // Subtle etched chat-history watermark sketches
+  ctx.fillStyle = 'rgba(110, 78, 44, 0.055)'
+  ctx.font = '800 13px ui-monospace, Menlo, monospace'
+  ctx.textAlign = 'left'
+  ctx.fillText('POST /api/login → 500', BOX.x + 38, BOX.y + 92)
+  ctx.fillText('dbClient.ts: ECONNREFUSED :5432', BOX.x + 38, BOX.y + 114)
+  roundRect(ctx, BOX.x + 30, BOX.y + 70, 290, 56, 12)
+  ctx.strokeStyle = 'rgba(110, 78, 44, 0.06)'
+  ctx.lineWidth = 2
+  ctx.stroke()
+
+  ctx.textAlign = 'right'
+  ctx.fillText('sessions.role_id FK (NOT NULL)', BOX.x + BOX.w - 38, BOX.y + 628)
+  ctx.fillText('context · local snapshot', BOX.x + BOX.w - 38, BOX.y + 650)
+
+  // Stitched inner border
+  ctx.strokeStyle = 'rgba(90, 62, 34, 0.22)'
+  ctx.lineWidth = 2
+  ctx.setLineDash([8, 8])
+  roundRect(ctx, BOX.x + 14, BOX.y + 14, BOX.w - 28, BOX.h - 28, BOX.r - 8)
+  ctx.stroke()
+  ctx.setLineDash([])
+
+  // Masking tape strips holding the 4 corners!
+  const drawTape = (tx, ty, rot) => {
+    ctx.save()
+    ctx.translate(tx, ty)
+    ctx.rotate(rot)
+    ctx.fillStyle = PALETTE.tape
+    ctx.strokeStyle = PALETTE.tapeEdge
+    ctx.lineWidth = 1.4
+    ctx.fillRect(-44, -13, 88, 26)
+    ctx.strokeRect(-44, -13, 88, 26)
+    ctx.restore()
+  }
+  drawTape(BOX.x + 28, BOX.y + 24, -0.78)
+  drawTape(BOX.x + BOX.w - 28, BOX.y + 24, 0.78)
+  drawTape(BOX.x + 28, BOX.y + BOX.h - 24, 0.78)
+  drawTape(BOX.x + BOX.w - 28, BOX.y + BOX.h - 24, -0.78)
+
+  // Drifting warm dust motes
+  for (const m of state.dustMotes) {
+    const dx = Math.sin(state.time * m.speed + m.phase) * 14
+    const dy = Math.cos(state.time * m.speed * 0.8 + m.phase) * 10
+    ctx.fillStyle = 'rgba(255, 251, 240, 0.42)'
+    ctx.beginPath(); ctx.arc(m.x + dx, m.y + dy, m.r, 0, Math.PI * 2); ctx.fill()
+  }
+
+  ctx.restore()
+
+  // Crisp espresso ink inner box outline
+  roundRect(ctx, BOX.x, BOX.y, BOX.w, BOX.h, BOX.r)
+  ctx.lineWidth = 3.2
+  ctx.strokeStyle = INK
+  ctx.stroke()
+}
+
+function drawPin(ctx, x, y, isAuto = false) {
+  ctx.fillStyle = 'rgba(35, 28, 22, 0.2)'
+  ctx.beginPath(); ctx.arc(x + 3, y + 5, 11, 0, Math.PI * 2); ctx.fill()
+
+  ctx.fillStyle = isAuto ? PALETTE.brassLight : PALETTE.brass
+  ctx.strokeStyle = INK
+  ctx.lineWidth = 2.8
+  ctx.beginPath(); ctx.arc(x, y, 11, 0, Math.PI * 2); ctx.fill(); ctx.stroke()
+
+  ctx.fillStyle = INK
+  ctx.beginPath(); ctx.arc(x, y, 3.6, 0, Math.PI * 2); ctx.fill()
+  ctx.fillStyle = PALETTE.paper
+  ctx.beginPath(); ctx.arc(x - 3.2, y - 3.2, 2.2, 0, Math.PI * 2); ctx.fill()
+}
+
+function drawHookRings(ctx, state) {
+  for (const h of state.hooks) {
+    const pulse = h.state === 'idle' ? 1 + Math.sin(state.time * 4) * 0.035 : 1
+    ctx.save()
+    ctx.translate(h.x, h.y)
+    if (h.state === 'idle') {
+      ctx.strokeStyle = 'rgba(216, 144, 36, 0.55)'
+      ctx.lineWidth = 3
+      ctx.setLineDash([10, 8])
+      ctx.beginPath(); ctx.arc(0, 0, h.ringRadius * pulse, 0, Math.PI * 2); ctx.stroke()
+      ctx.setLineDash([])
+      ctx.fillStyle = 'rgba(242, 196, 100, 0.09)'
+      ctx.beginPath(); ctx.arc(0, 0, h.ringRadius, 0, Math.PI * 2); ctx.fill()
+    } else {
+      ctx.strokeStyle = 'rgba(139, 119, 96, 0.28)'
+      ctx.lineWidth = 2
+      ctx.setLineDash([6, 8])
+      ctx.beginPath(); ctx.arc(0, 0, h.ringRadius, 0, Math.PI * 2); ctx.stroke()
+      ctx.setLineDash([])
+    }
+    ctx.restore()
+    drawPin(ctx, h.x, h.y, true)
+  }
+}
+
+function drawRopeChain(ctx, nodes, alpha = 1, stress = 0) {
+  if (nodes.length < 2) return
+  ctx.save()
+  ctx.globalAlpha = alpha
+  ctx.lineCap = 'round'
+  ctx.lineJoin = 'round'
+
+  const tracePath = (ox = 0, oy = 0) => {
+    ctx.beginPath()
+    ctx.moveTo(nodes[0].x + ox, nodes[0].y + oy)
+    for (let i = 1; i < nodes.length; i += 1) {
+      ctx.lineTo(nodes[i].x + ox, nodes[i].y + oy)
+    }
+  }
+
+  // Soft box-wall drop shadow
+  tracePath(5, 7)
+  ctx.strokeStyle = 'rgba(35, 28, 22, 0.14)'
+  ctx.lineWidth = 7
+  ctx.stroke()
+
+  // Ink outer edge
+  tracePath(0, 0)
+  ctx.strokeStyle = INK
+  ctx.lineWidth = 8.4
+  ctx.stroke()
+
+  // Main twine body (shifts subtly toward vermilion when stretched tight!)
+  tracePath(0, 0)
+  ctx.strokeStyle = stress > 0.55 ? PALETTE.twineStress : PALETTE.twine
+  ctx.lineWidth = 4.6
+  ctx.stroke()
+
+  // Braided twist highlight dashes
+  tracePath(0, 0)
+  ctx.strokeStyle = stress > 0.55 ? PALETTE.brassLight : '#DFB880'
+  ctx.lineWidth = 2
+  ctx.setLineDash([6, 8])
+  ctx.stroke()
+  ctx.setLineDash([])
+
+  ctx.restore()
+}
+
+function drawRopesAndStubs(ctx, state) {
+  for (const s of state.stubs) {
+    const a = Math.max(0, s.life / s.maxLife)
+    drawRopeChain(ctx, s.nodes, a * 0.9, 0)
+  }
+  for (const r of state.ropes) {
+    if (r.cut) continue
+    drawRopeChain(ctx, r.nodes, 1, r.stress)
+    drawPin(ctx, r.ax, r.ay, r.isAuto)
+  }
+  // Draw pins even after ropes are cut so anchors stay mounted on the box wall!
+  for (const r of state.ropes) {
+    if (r.cut && !r.isAuto) drawPin(ctx, r.ax, r.ay, false)
+  }
+}
+
+function drawAirCushions(ctx, state) {
+  for (const a of state.airs) {
+    ctx.save()
+    ctx.translate(a.x, a.y)
+    ctx.rotate(a.angle)
+
+    // Subtle directional wind guide dots
+    const active = a.puffTimer > 0
+    for (let i = 1; i <= 4; i += 1) {
+      const gx = 46 + i * 38
+      const alpha = active ? 0.55 - i * 0.08 : 0.16
+      ctx.strokeStyle = active ? `rgba(255, 251, 240, ${alpha})` : `rgba(90, 76, 62, ${alpha})`
+      ctx.lineWidth = active ? 3.5 : 2
+      ctx.beginPath()
+      ctx.arc(gx - 28, 0, 22 + i * 10, -0.35, 0.35)
+      ctx.stroke()
+    }
+
+    const sq = 1 - a.squash * 0.22
+    ctx.scale(sq, 1 + a.squash * 0.16)
+
+    // Shadow
+    ctx.fillStyle = 'rgba(35, 28, 22, 0.18)'
+    roundRect(ctx, -28, -22, 62, 54, 14)
+    ctx.fill()
+
+    // Brass bellows base mount
+    inkedRect(ctx, -32, -26, 20, 52, 8, PALETTE.leather, 2.8)
+    // Pleated leather accordion body
+    inkedRect(ctx, -14, -24, 30, 48, 8, PALETTE.brass, 2.8)
+    ctx.strokeStyle = INK
+    ctx.lineWidth = 2.2
+    ctx.beginPath()
+    ctx.moveTo(-4, -22); ctx.lineTo(-4, 22)
+    ctx.moveTo(6, -22); ctx.lineTo(6, 22)
+    ctx.stroke()
+    // Funnel nozzle
+    ctx.fillStyle = PALETTE.brassLight
+    ctx.strokeStyle = INK
+    ctx.lineWidth = 2.8
+    ctx.beginPath()
+    ctx.moveTo(14, -15)
+    ctx.lineTo(36, -8)
+    ctx.lineTo(36, 8)
+    ctx.lineTo(14, 15)
+    ctx.closePath()
+    ctx.fill(); ctx.stroke()
+
+    // Tap cue ring
+    ctx.strokeStyle = 'rgba(242, 196, 100, 0.7)'
+    ctx.lineWidth = 2
+    ctx.beginPath(); ctx.arc(0, 0, 42 + Math.sin(state.time * 4) * 2.5, 0, Math.PI * 2); ctx.stroke()
+
+    ctx.restore()
+  }
+}
+
+function drawBumpers(ctx, state) {
+  for (const pad of state.bumpers) {
+    const dx = pad.bx - pad.ax
+    const dy = pad.by - pad.ay
+    const len = Math.hypot(dx, dy) || 1
+    const ang = Math.atan2(dy, dx)
+    const cx = (pad.ax + pad.bx) / 2
+    const cy = (pad.ay + pad.by) / 2
+    const recoilOffset = pad.recoil * 7
+
+    ctx.save()
+    ctx.translate(cx - pad.normalX * recoilOffset, cy - pad.normalY * recoilOffset)
+    ctx.rotate(ang)
+
+    // Shadow
+    ctx.fillStyle = 'rgba(35, 28, 22, 0.2)'
+    roundRect(ctx, -len / 2 + 4, -8, len, 22, 10)
+    ctx.fill()
+
+    // Tiny brass spring coils underneath
+    ctx.strokeStyle = PALETTE.bronze
+    ctx.lineWidth = 3
+    for (const sx of [-len * 0.3, len * 0.3]) {
+      ctx.beginPath()
+      ctx.moveTo(sx - 6, 8)
+      ctx.lineTo(sx + 6, 13)
+      ctx.lineTo(sx - 6, 18)
+      ctx.stroke()
+    }
+
+    // Main spring cushion
+    inkedRect(ctx, -len / 2, -10, len, 20, 10, PALETTE.oliveBright, 3.2)
+    // Specular stitching
+    ctx.strokeStyle = PALETTE.oliveSoft
+    ctx.lineWidth = 2.5
+    ctx.setLineDash([8, 6])
+    ctx.beginPath(); ctx.moveTo(-len / 2 + 16, -2); ctx.lineTo(len / 2 - 16, -2); ctx.stroke()
+    ctx.setLineDash([])
+
+    ctx.restore()
+  }
+}
+
+function drawHazards(ctx, state) {
+  for (const hz of state.hazards) {
+    if (hz.type === 'shredder') {
+      // Guide track rail behind oscillating shredder
+      ctx.save()
+      ctx.strokeStyle = 'rgba(35, 28, 22, 0.28)'
+      ctx.lineWidth = 6
+      ctx.lineCap = 'round'
+      ctx.beginPath(); ctx.moveTo(hz.ax, hz.ay); ctx.lineTo(hz.bx, hz.by); ctx.stroke()
+      ctx.strokeStyle = 'rgba(255, 251, 240, 0.5)'
+      ctx.lineWidth = 2
+      ctx.setLineDash([8, 8])
+      ctx.beginPath(); ctx.moveTo(hz.ax, hz.ay); ctx.lineTo(hz.bx, hz.by); ctx.stroke()
+      ctx.setLineDash([])
+
+      const pos = getHazardPos(hz, state.time)
+      ctx.translate(pos.x, pos.y)
+
+      // Rotating saw teeth disc
+      ctx.save()
+      ctx.rotate(state.time * 5.2)
+      ctx.fillStyle = PALETTE.vermilion
+      ctx.strokeStyle = INK
+      ctx.lineWidth = 2.8
+      ctx.beginPath()
+      const teeth = 10
+      for (let i = 0; i < teeth * 2; i += 1) {
+        const a = (i / (teeth * 2)) * Math.PI * 2
+        const rr = i % 2 === 0 ? hz.r + 5 : hz.r - 5
+        const px = Math.cos(a) * rr
+        const py = Math.sin(a) * rr
+        if (i === 0) ctx.moveTo(px, py)
+        else ctx.lineTo(px, py)
+      }
+      ctx.closePath(); ctx.fill(); ctx.stroke()
+      ctx.restore()
+
+      // Center warning badge
+      ctx.fillStyle = INK
+      ctx.beginPath(); ctx.arc(0, 0, hz.r * 0.56, 0, Math.PI * 2); ctx.fill()
+      ctx.fillStyle = PALETTE.brassLight
+      ctx.font = '900 8.5px ui-monospace, Menlo, monospace'
+      ctx.textAlign = 'center'
+      ctx.fillText(hz.label, 0, 3)
+      ctx.restore()
+    } else {
+      // Static 429 spike wall
+      ctx.save()
+      ctx.translate(hz.x, hz.y)
+      ctx.rotate(hz.angle)
+      const hw = hz.w / 2
+      const hh = hz.h / 2
+
+      // Shadow
+      ctx.fillStyle = 'rgba(35, 28, 22, 0.2)'
+      roundRect(ctx, -hw + 5, -hh + 6, hz.w, hz.h, 8)
+      ctx.fill()
+
+      // Main vermilion post
+      inkedRect(ctx, -hw, -hh, hz.w, hz.h, 8, PALETTE.vermilion, 3)
+
+      // Top & side sawtooth spikes
+      ctx.fillStyle = PALETTE.brassLight
+      ctx.strokeStyle = INK
+      ctx.lineWidth = 2.2
+      for (let sy = -hh + 22; sy < hh - 12; sy += 24) {
+        ctx.beginPath()
+        ctx.moveTo(-hw, sy - 8)
+        ctx.lineTo(-hw - 10, sy)
+        ctx.lineTo(-hw, sy + 8)
+        ctx.closePath(); ctx.fill(); ctx.stroke()
+        ctx.beginPath()
+        ctx.moveTo(hw, sy - 8)
+        ctx.lineTo(hw + 10, sy)
+        ctx.lineTo(hw, sy + 8)
+        ctx.closePath(); ctx.fill(); ctx.stroke()
+      }
+      // Top crown teeth
+      ctx.beginPath()
+      ctx.moveTo(-hw + 4, -hh)
+      ctx.lineTo(-hw + hz.w * 0.25, -hh - 12)
+      ctx.lineTo(0, -hh)
+      ctx.lineTo(hw - hz.w * 0.25, -hh - 12)
+      ctx.lineTo(hw - 4, -hh)
+      ctx.closePath(); ctx.fill(); ctx.stroke()
+
+      // 429 placard
+      inkedRect(ctx, -hw + 3, -hh + 14, hz.w - 6, 24, 6, INK, 0)
+      ctx.fillStyle = PALETTE.brassLight
+      ctx.font = '900 11px ui-monospace, Menlo, monospace'
+      ctx.textAlign = 'center'
+      ctx.fillText(hz.label, 0, -hh + 30)
+      ctx.restore()
+    }
+  }
+}
+
+function drawChips(ctx, state) {
+  for (const c of state.chips) {
+    if (c.collected && c.flyTimer >= 1) continue
+    const bob = c.collected ? 0 : Math.sin(c.bobPhase) * 4.5
+    const scale = c.collected ? 1 + c.flyTimer * 0.5 : 1
+    const alpha = c.collected ? 1 - c.flyTimer : 1
+
+    ctx.save()
+    ctx.globalAlpha = Math.max(0, alpha)
+    ctx.translate(c.x, c.y + bob)
+    ctx.scale(scale, scale)
+
+    // Soft halo
+    ctx.fillStyle = 'rgba(242, 196, 100, 0.26)'
+    ctx.beginPath(); ctx.arc(0, 0, 29 + Math.sin(c.bobPhase * 1.3) * 2, 0, Math.PI * 2); ctx.fill()
+
+    // Stamp seal body (round star-chip with notched outer ring)
+    ctx.fillStyle = c.fill
+    ctx.strokeStyle = INK
+    ctx.lineWidth = 2.8
+    ctx.beginPath()
+    const pts = 12
+    for (let i = 0; i < pts * 2; i += 1) {
+      const a = (i / (pts * 2)) * Math.PI * 2 + state.time * 0.45
+      const rr = i % 2 === 0 ? 22 : 18
+      const px = Math.cos(a) * rr
+      const py = Math.sin(a) * rr
+      if (i === 0) ctx.moveTo(px, py)
+      else ctx.lineTo(px, py)
+    }
+    ctx.closePath(); ctx.fill(); ctx.stroke()
+
+    ctx.fillStyle = PALETTE.paper
+    ctx.beginPath(); ctx.arc(0, 0, 14, 0, Math.PI * 2); ctx.fill()
+
+    ctx.fillStyle = INK
+    ctx.font = '900 7.5px ui-monospace, Menlo, monospace'
+    ctx.textAlign = 'center'
+    ctx.fillText(c.label, 0, 2.8)
+    ctx.restore()
+  }
+}
+
+const LOGO_PATH_CACHE = {}
+
+function getLogoPath2D(id) {
+  if (typeof Path2D === 'undefined') return null
+  if (!LOGO_PATH_CACHE[id] && AI_LOGO_PATHS[id]) {
+    LOGO_PATH_CACHE[id] = new Path2D(AI_LOGO_PATHS[id])
+  }
+  return LOGO_PATH_CACHE[id] || null
+}
+
+function drawTargetAI(ctx, state) {
+  const tg = state.target
+  const p = AI_PERSONAS[tg.persona] || AI_PERSONAS.chatgpt
+  const cap = state.capsule
+
+  ctx.save()
+  ctx.translate(tg.x, tg.y + tg.bounceY)
+
+  // Soft shadow + wide folded paper coaster base with unclipped domain label
+  ctx.fillStyle = 'rgba(35, 28, 22, 0.17)'
+  ctx.beginPath(); ctx.ellipse(0, 48, 66, 13, 0, 0, Math.PI * 2); ctx.fill()
+
+  ctx.font = '900 10px ui-monospace, Menlo, monospace'
+  const domainText = p.domain === 'gemini.google.com' ? 'gemini.google' : p.domain
+  const coasterW = Math.max(106, ctx.measureText(domainText).width + 26)
+  inkedRect(ctx, -coasterW / 2, 31, coasterW, 21, 10.5, PALETTE.manila, 2.5)
+  ctx.fillStyle = p.trim
+  ctx.textAlign = 'center'
+  ctx.fillText(domainText, 0, 45)
+
+  // Cute stubby inked feet standing on the coaster
+  inkedRect(ctx, -28, 22, 16, 12, 5, p.trim, 2.4)
+  inkedRect(ctx, 12, 22, 16, 12, 5, p.trim, 2.4)
+
+  // ── The Official AI Platform Logo IS the Character! ───────────────────────
+  const chew = tg.mood === 'eating' ? Math.sin(tg.chewPhase) * 0.07 : 0
+  const breathe = tg.mood === 'idle' ? Math.sin(state.time * 3.1) * 0.018 : 0
+  ctx.save()
+  ctx.translate(0, -18)
+  ctx.scale(1 + chew + breathe, 1 - chew - breathe)
+
+  const logoScale = p.id === 'gemini' ? 4.5 : p.id === 'claude' ? 4.35 : 4.25
+  const logoPath = getLogoPath2D(p.id)
+
+  // Die-cut drop shadow behind the logo
+  if (logoPath) {
+    ctx.save()
+    ctx.translate(4, 6)
+    ctx.scale(logoScale, logoScale)
+    ctx.translate(-12, -12)
+    ctx.fillStyle = 'rgba(35, 28, 22, 0.16)'
+    ctx.fill(logoPath)
+    ctx.restore()
+  }
+
+  // Subtle cream/tinted backing for open-center marks so the face reads crisply
+  if (p.id === 'chatgpt' || p.id === 'grok' || p.id === 'perplexity') {
+    ctx.fillStyle = p.belly
+    ctx.beginPath()
+    if (p.id === 'perplexity') {
+      roundRect(ctx, -33, -29, 66, 58, 12)
+    } else {
+      ctx.arc(0, 0, p.id === 'grok' ? 30 : 28, 0, Math.PI * 2)
+    }
+    ctx.fill()
+  }
+
+  // Crisp hand-inked sticker outline + exact AI platform logo fill!
+  if (logoPath) {
+    ctx.save()
+    ctx.scale(logoScale, logoScale)
+    ctx.translate(-12, -12)
+    ctx.lineJoin = 'round'
+    ctx.lineCap = 'round'
+    ctx.strokeStyle = INK
+    ctx.lineWidth = p.id === 'gemini' ? 1.85 : p.id === 'perplexity' ? 1.3 : 1.5
+    ctx.stroke(logoPath)
+    ctx.fillStyle = p.body
+    ctx.fill(logoPath)
+    ctx.restore()
+  }
+
+  // ── Expressive Cartoon Eyes & Smile right on the AI Logo! ─────────────────
+  const eyeY = -6
+  const mouthY = 13
+  const eyeSpacing = 14
+
+  // Happy rosy cheeks while eating
+  if (tg.mood === 'eating') {
+    ctx.fillStyle = 'rgba(222, 76, 50, 0.42)'
+    ctx.beginPath(); ctx.ellipse(-22, 7, 6.5, 3.8, 0, 0, Math.PI * 2); ctx.fill()
+    ctx.beginPath(); ctx.ellipse(22, 7, 6.5, 3.8, 0, 0, Math.PI * 2); ctx.fill()
+  }
+
+  // Big glossy white eyes with bold ink outline (pop sharply on any logo color!)
+  const lookAng = Math.atan2(cap.y - (tg.y - 24), cap.x - tg.x)
+  for (const ex of [-eyeSpacing, eyeSpacing]) {
+    if (tg.blinking) {
+      // Tiny paper backing stroke so curved blink reads sharply on dark logos (e.g. Grok)
+      ctx.strokeStyle = PALETTE.paper
+      ctx.lineWidth = 6.5
+      ctx.lineCap = 'round'
+      ctx.beginPath(); ctx.arc(ex, eyeY - 1, 7.5, 0.22, Math.PI - 0.22); ctx.stroke()
+      ctx.strokeStyle = INK
+      ctx.lineWidth = 3
+      ctx.beginPath(); ctx.arc(ex, eyeY - 1, 7.5, 0.22, Math.PI - 0.22); ctx.stroke()
+    } else {
+      ctx.fillStyle = PALETTE.paper
+      ctx.strokeStyle = INK
+      ctx.lineWidth = 2.8
+      ctx.beginPath(); ctx.arc(ex, eyeY, 10.2, 0, Math.PI * 2); ctx.fill(); ctx.stroke()
+      const px = ex + Math.cos(lookAng) * 3.5
+      const py = eyeY + Math.sin(lookAng) * 3.5
+      ctx.fillStyle = p.eye
+      ctx.beginPath(); ctx.arc(px, py, 4.5, 0, Math.PI * 2); ctx.fill()
+      ctx.fillStyle = PALETTE.paper
+      ctx.beginPath(); ctx.arc(px - 1.5, py - 1.5, 1.6, 0, Math.PI * 2); ctx.fill()
+    }
+  }
+
+  // Smile / hungry open mouth with crisp cream-backing halo on dark logos so it always pops!
+  const strokeSmile = (drawArc) => {
+    ctx.lineCap = 'round'
+    ctx.strokeStyle = PALETTE.paper
+    ctx.lineWidth = 6.8
+    ctx.beginPath(); drawArc(); ctx.stroke()
+    ctx.strokeStyle = INK
+    ctx.lineWidth = 3.2
+    ctx.beginPath(); drawArc(); ctx.stroke()
+  }
+
+  if (tg.mood === 'sad') {
+    strokeSmile(() => ctx.arc(0, mouthY + 9, 10, Math.PI * 1.15, Math.PI * 1.85))
+    inkedRect(ctx, 32, -52, 26, 22, 8, PALETTE.paper, 2.2)
+    ctx.fillStyle = PALETTE.vermilion
+    ctx.font = '900 13px system-ui, sans-serif'
+    ctx.textAlign = 'center'
+    ctx.fillText('?', 45, -36)
+  } else if (tg.mouthOpen > 0.14) {
+    const mh = 8 + tg.mouthOpen * 22
+    const mw = 22 + tg.mouthOpen * 12
+    ctx.fillStyle = '#381C14'
+    ctx.strokeStyle = PALETTE.paper
+    ctx.lineWidth = 5.4
+    roundRect(ctx, -mw / 2, mouthY - mh / 2, mw, mh, Math.min(11, mh / 2))
+    ctx.stroke()
+    ctx.strokeStyle = INK
+    ctx.lineWidth = 2.8
+    ctx.fill(); ctx.stroke()
+    ctx.fillStyle = PALETTE.paper
+    ctx.fillRect(-mw * 0.25, mouthY - mh / 2 + 2, 6, 4.5)
+    ctx.fillRect(mw * 0.25 - 6, mouthY - mh / 2 + 2, 6, 4.5)
+  } else if (tg.mood === 'eating') {
+    strokeSmile(() => ctx.arc(0, mouthY - 3, 12, 0.2, Math.PI - 0.2))
+  } else {
+    strokeSmile(() => ctx.arc(0, mouthY - 5, 11, 0.25, Math.PI - 0.25))
+  }
+
+  ctx.restore()
+  ctx.restore()
+}
+
+function drawCapsule(ctx, state) {
+  const cap = state.capsule
+  if (cap.broken) return
+  if (state.phase === 'win') return
+
+  ctx.save()
+  ctx.translate(cap.x, cap.y)
+  ctx.rotate(cap.angle)
+  ctx.scale(cap.squashX, cap.squashY)
+
+  // Soft box shadow
+  ctx.fillStyle = 'rgba(35, 28, 22, 0.22)'
+  ctx.beginPath(); ctx.arc(5, 7, cap.r, 0, Math.PI * 2); ctx.fill()
+
+  // Glossy golden context context parcel!
+  const grad = ctx.createRadialGradient(-8, -9, 3, 0, 0, cap.r + 2)
+  grad.addColorStop(0, '#FFF1C2')
+  grad.addColorStop(0.5, PALETTE.brassLight)
+  grad.addColorStop(1, PALETTE.brass)
+  ctx.fillStyle = grad
+  ctx.strokeStyle = INK
+  ctx.lineWidth = 3.2
+  ctx.beginPath(); ctx.arc(0, 0, cap.r, 0, Math.PI * 2); ctx.fill(); ctx.stroke()
+
+  // Vermilion ribbon cross-tie (evokes classic wrapped candy + courier parcel!)
+  ctx.fillStyle = PALETTE.vermilion
+  ctx.fillRect(-cap.r + 2, -4, cap.r * 2 - 4, 8)
+  ctx.fillRect(-4, -cap.r + 2, 8, cap.r * 2 - 4)
+  ctx.strokeStyle = INK
+  ctx.lineWidth = 2
+  ctx.beginPath(); ctx.arc(0, 0, cap.r, 0, Math.PI * 2); ctx.stroke()
+
+  // Center stamped context badge
+  inkedRect(ctx, -18, -9, 36, 18, 6, PALETTE.paper, 2)
+  ctx.fillStyle = INK
+  ctx.font = '900 8.5px ui-monospace, Menlo, monospace'
+  ctx.textAlign = 'center'
+  ctx.fillText('context', 0, 3)
+
+  // Specular candy gloss arc
+  ctx.strokeStyle = 'rgba(255, 255, 255, 0.72)'
+  ctx.lineWidth = 3.5
+  ctx.lineCap = 'round'
+  ctx.beginPath()
+  ctx.arc(-5, -6, cap.r - 8, Math.PI * 1.05, Math.PI * 1.48)
+  ctx.stroke()
+
+  ctx.restore()
+}
+
+function drawBubbles(ctx, state) {
+  for (const b of state.bubbles) {
+    if (b.state === 'popped') continue
+    const captured = b.state === 'captured'
+    const rad = b.r + (captured ? Math.sin(state.time * 6) * 2.2 : 0)
+
+    ctx.save()
+    ctx.translate(b.x, b.y)
+
+    const g = ctx.createRadialGradient(-rad * 0.3, -rad * 0.35, 6, 0, 0, rad)
+    g.addColorStop(0, 'rgba(255, 253, 245, 0.72)')
+    g.addColorStop(0.75, 'rgba(251, 240, 214, 0.34)')
+    g.addColorStop(1, 'rgba(216, 144, 36, 0.25)')
+    ctx.fillStyle = g
+    ctx.beginPath(); ctx.arc(0, 0, rad, 0, Math.PI * 2); ctx.fill()
+
+    ctx.strokeStyle = captured ? PALETTE.brass : 'rgba(216, 144, 36, 0.8)'
+    ctx.lineWidth = captured ? 3.2 : 2.6
+    ctx.beginPath(); ctx.arc(0, 0, rad, 0, Math.PI * 2); ctx.stroke()
+
+    // Specular curved glint
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.88)'
+    ctx.lineWidth = 4
+    ctx.lineCap = 'round'
+    ctx.beginPath()
+    ctx.arc(-rad * 0.1, -rad * 0.1, rad * 0.68, Math.PI * 1.08, Math.PI * 1.42)
+    ctx.stroke()
+
+    if (captured) {
+      inkedRect(ctx, -20, -rad - 22, 40, 16, 6, PALETTE.paper, 2)
+      ctx.fillStyle = INK
+      ctx.font = '900 8px ui-monospace, Menlo, monospace'
+      ctx.textAlign = 'center'
+      ctx.fillText('TAP', 0, -rad - 11)
+    }
+
+    ctx.restore()
+  }
+}
+
+function drawBugs(ctx, state) {
+  for (const bg of state.bugs) {
+    ctx.save()
+    ctx.translate(bg.x, bg.y)
+    ctx.rotate(bg.rot)
+
+    // Wriggling legs
+    const wig = Math.sin(bg.legPhase) * 3.5
+    ctx.strokeStyle = INK
+    ctx.lineWidth = 2.6
+    ctx.lineCap = 'round'
+    for (const side of [-1, 1]) {
+      for (const oy of [-6, 0, 6]) {
+        ctx.beginPath()
+        ctx.moveTo(side * 9, oy)
+        ctx.lineTo(side * 19, oy + wig * (oy === 0 ? -1 : 1))
+        ctx.stroke()
+      }
+    }
+
+    // Bug shell
+    ctx.fillStyle = INK
+    ctx.beginPath(); ctx.ellipse(0, 0, 12, 14, 0, 0, Math.PI * 2); ctx.fill()
+    // Vermilion eyes
+    ctx.fillStyle = PALETTE.vermilionBright
+    ctx.beginPath(); ctx.arc(-4, 5, 3, 0, Math.PI * 2); ctx.fill()
+    ctx.beginPath(); ctx.arc(4, 5, 3, 0, Math.PI * 2); ctx.fill()
+    // Tiny highlight
+    ctx.fillStyle = 'rgba(255, 251, 240, 0.35)'
+    ctx.beginPath(); ctx.ellipse(-4, -5, 3, 5, -0.3, 0, Math.PI * 2); ctx.fill()
+
+    ctx.restore()
+  }
+}
+
+function drawHintLines(ctx, state) {
+  if (!state.hintVisible && !(state.level.autoHint && !state.hasCutOnce)) return
+  if (state.phase !== 'play' && state.phase !== 'title') return
+  const lines = state.level.hintLines || []
+  for (const l of lines) {
+    ctx.save()
+    ctx.strokeStyle = PALETTE.vermilion
+    ctx.lineWidth = 3.5
+    ctx.lineCap = 'round'
+    ctx.setLineDash([10, 9])
+    ctx.lineDashOffset = -state.time * 42
+    ctx.beginPath(); ctx.moveTo(l.x1, l.y1); ctx.lineTo(l.x2, l.y2); ctx.stroke()
+    ctx.setLineDash([])
+
+    // Gliding brass scissor pip along the dashed cut guide
+    const p = (Math.sin(state.time * 2.6) + 1) * 0.5
+    const sx = l.x1 + (l.x2 - l.x1) * p
+    const sy = l.y1 + (l.y2 - l.y1) * p
+    ctx.fillStyle = PALETTE.paper
+    ctx.strokeStyle = INK
+    ctx.lineWidth = 2.4
+    ctx.beginPath(); ctx.arc(sx, sy, 12, 0, Math.PI * 2); ctx.fill(); ctx.stroke()
+    ctx.fillStyle = PALETTE.vermilion
+    ctx.font = '900 10px ui-monospace, Menlo, monospace'
+    ctx.textAlign = 'center'
+    ctx.fillText('✂', sx, sy + 4)
+    ctx.restore()
+  }
+}
+
+function drawSwipeTrail(ctx, state) {
+  const tr = state.swipeTrail
+  if (tr.length < 2) return
+  ctx.save()
+  ctx.lineCap = 'round'
+  ctx.lineJoin = 'round'
+  for (let i = 1; i < tr.length; i += 1) {
+    const a = tr[i - 1]
+    const b = tr[i]
+    const life = Math.max(0, b.life / b.maxLife)
+    // Dark outline
+    ctx.strokeStyle = `rgba(35, 28, 22, ${life * 0.45})`
+    ctx.lineWidth = 2 + life * 11
+    ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke()
+    // Glowing golden blade ribbon
+    ctx.strokeStyle = `rgba(242, 196, 100, ${life * 0.9})`
+    ctx.lineWidth = 1.5 + life * 7
+    ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke()
+    // Crisp white core
+    ctx.strokeStyle = `rgba(255, 251, 240, ${life})`
+    ctx.lineWidth = 1 + life * 3
+    ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke()
+  }
+  ctx.restore()
+}
+
+function drawParticlesAndPopups(ctx, state) {
+  for (const pt of state.particles) {
+    const a = Math.max(0, pt.life / pt.maxLife)
+    ctx.save()
+    ctx.globalAlpha = a
+    ctx.translate(pt.x, pt.y)
+    ctx.rotate(pt.rot)
+    ctx.fillStyle = pt.color
+    if (pt.shape === 'circle') {
+      ctx.beginPath(); ctx.arc(0, 0, pt.size, 0, Math.PI * 2); ctx.fill()
+    } else if (pt.shape === 'streak') {
+      ctx.fillRect(-pt.size * 2.2, -pt.size * 0.35, pt.size * 4.4, pt.size * 0.7)
+    } else {
+      ctx.fillRect(-pt.size, -pt.size * 0.6, pt.size * 2, pt.size * 1.2)
+    }
+    ctx.restore()
+  }
+
+  for (const pop of state.popups) {
+    const a = Math.min(1, (pop.life / pop.maxLife) * 2.1)
+    ctx.save()
+    ctx.globalAlpha = a
+    ctx.translate(pop.x, pop.y)
+    ctx.scale(pop.scale, pop.scale)
+    ctx.font = '900 12px ui-monospace, Menlo, monospace'
+    const w = ctx.measureText(pop.text).width + 20
+    inkedRect(ctx, -w / 2, -13, w, 24, 9, pop.bg, 2.4)
+    ctx.fillStyle = pop.fg
+    ctx.textAlign = 'center'
+    ctx.fillText(pop.text, 0, 3.5)
+    ctx.restore()
+  }
+}
+
+export function computeViewportTransform(width, height) {
+  // On narrow portrait screens, zoom snugly around the inner BOX rather than leaving huge margins
+  const isNarrow = width < height * 0.95
+  const refW = isNarrow ? BOX.w + 28 : WORLD_W
+  const refH = isNarrow ? BOX.h + 44 : WORLD_H
+  const scale = Math.min(width / refW, height / refH)
+  const offsetX = width / 2 - (WORLD_W / 2) * scale
+  const offsetY = height / 2 - (WORLD_H / 2) * scale
+  return { scale, offsetX, offsetY }
+}
+
+export function screenToWorld(clientX, clientY, rect) {
+  const lx = clientX - rect.left
+  const ly = clientY - rect.top
+  const { scale, offsetX, offsetY } = computeViewportTransform(rect.width, rect.height)
+  return {
+    x: (lx - offsetX) / scale,
+    y: (ly - offsetY) / scale,
+  }
+}
+
+export function renderPuzzleGame(ctx, width, height, state) {
+  // Fill entire viewport with warm desk tone so letterboxing is seamless
+  ctx.fillStyle = PALETTE.desk
+  ctx.fillRect(0, 0, width, height)
+
+  const { scale, offsetX, offsetY } = computeViewportTransform(width, height)
+
+  ctx.save()
+  ctx.translate(offsetX + state.shakeX * scale, offsetY + state.shakeY * scale)
+  ctx.scale(scale, scale)
+
+  drawDeskAndBox(ctx, state)
+  drawHookRings(ctx, state)
+  drawAirCushions(ctx, state)
+  drawBumpers(ctx, state)
+  drawHazards(ctx, state)
+  drawRopesAndStubs(ctx, state)
+  drawChips(ctx, state)
+  drawTargetAI(ctx, state)
+  drawCapsule(ctx, state)
+  drawBubbles(ctx, state)
+  drawBugs(ctx, state)
+  drawHintLines(ctx, state)
+  drawParticlesAndPopups(ctx, state)
+  drawSwipeTrail(ctx, state)
+
+  ctx.restore()
+}

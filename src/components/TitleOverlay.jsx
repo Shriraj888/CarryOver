@@ -1,73 +1,36 @@
-import { Briefcase, Lock, Play, Zap } from 'lucide-react'
-import { PLATFORMS } from '../data/shifts.js'
-import { BotAvatarSvg } from './BotMascot.jsx'
-import { CarryOverMark } from './DeskIcons.jsx'
+import { Grid3X3, Play, Scissors, Star } from 'lucide-react'
 
-export default function TitleOverlay({ onStart, onJumpShift }) {
+export default function TitleOverlay({ totalStars = 0, maxStars = 24, onPlay, onOpenLevels }) {
   return (
-    <main className="title-stage">
-      {/* Live atmospheric desk diorama behind title */}
-      <div className="title-diorama" aria-hidden="true">
-        <div className="diorama-desk-left">
-          <div className="diorama-slip is-mid" />
-          <div className="diorama-slip is-old is-short" />
-          <div className="diorama-slip" />
-          <div className="diorama-shutter">RATE LIMIT HIT</div>
+    <div className="ct-title-layer">
+      <div className="ct-title-top">
+        <div className="ct-badge">
+          <Scissors size={13} strokeWidth={2.8} aria-hidden="true" />
+          CARRYOVER · CUT THE CONTEXT
         </div>
-
-        <div className="diorama-desk-right">
-          <div className="diorama-bot-preview">
-            <BotAvatarSvg platform={PLATFORMS.claude} mood="confused" size={88} />
-          </div>
-          <div className="diorama-slip is-short" style={{ alignSelf: 'center' }} />
-        </div>
+        <h1 className="ct-logo">CarryOver</h1>
+        <p className="ct-sub">Snip session ropes &amp; swing context into the next AI chat.</p>
       </div>
 
-      <section className="title-plate" aria-labelledby="hero-title">
-        <div className="title-emblem">
-          <CarryOverMark size={44} />
-        </div>
-        <h1 id="hero-title" className="hero-title">
-          CarryOver
-        </h1>
-        <p className="hero-sub">
-          Your AI chat hits its limit mid-project. Pack the facts that matter into the next desk’s carry case — or capture everything in one click.
-        </p>
-
-        <div className="title-beats" aria-label="How the game plays">
-          <div className="beat-tile">
-            <Lock size={20} strokeWidth={2.2} aria-hidden="true" />
-            <span>Chat locks</span>
-          </div>
-          <div className="beat-tile">
-            <Briefcase size={20} strokeWidth={2.2} aria-hidden="true" />
-            <span>Pack the case</span>
-          </div>
-          <div className="beat-tile is-brass">
-            <Zap size={20} strokeWidth={2.2} aria-hidden="true" />
-            <span>1-click capture</span>
-          </div>
-        </div>
-
-        <div className="hero-actions">
-          <button type="button" className="btn-ink btn-hero-play" onClick={onStart}>
-            <Play size={18} strokeWidth={2.5} fill="currentColor" aria-hidden="true" />
-            Play
+      <div className="ct-title-bottom">
+        <div className="ct-title-actions">
+          <button type="button" className="ct-btn ct-btn-play" onClick={onPlay}>
+            <Play size={19} strokeWidth={2.6} fill="currentColor" aria-hidden="true" />
+            PLAY
           </button>
-          <button
-            type="button"
-            className="btn-brass btn-hero-demo"
-            onClick={() => onJumpShift(3)}
-          >
-            <Zap size={17} strokeWidth={2.4} aria-hidden="true" />
-            Try One-Click Capture
+          <button type="button" className="ct-btn ct-btn-brass" onClick={onOpenLevels}>
+            <Grid3X3 size={18} strokeWidth={2.5} aria-hidden="true" />
+            LEVELS
+            <span className="mono" style={{ fontSize: '0.8rem', opacity: 0.85 }}>
+              {totalStars}/{maxStars}
+            </span>
           </button>
         </div>
-
-        <p className="hero-footnote">
-          Click, drag, or press 1–9 · Free hints · No countdown timer
-        </p>
-      </section>
-    </main>
+        <div className="ct-title-hint">
+          <Star size={12} strokeWidth={2.6} fill="#F2C464" color="#231C16" aria-hidden="true" />
+          Tip: Swipe right across the twine above to drop straight in!
+        </div>
+      </div>
+    </div>
   )
 }

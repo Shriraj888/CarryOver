@@ -3,9 +3,8 @@ import { createRoot } from 'react-dom/client'
 import App from './App.jsx'
 import './styles/tokens.css'
 import './styles/base.css'
-import './styles/desk.css'
-import './styles/cards.css'
 import './styles/animations.css'
+import './styles/puzzle.css'
 
 createRoot(document.getElementById('root')).render(
   <StrictMode>

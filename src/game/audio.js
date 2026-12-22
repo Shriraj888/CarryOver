@@ -36,7 +36,7 @@ class SoundEngine {
       this.ctx = new AudioCtx()
     }
     if (this.ctx.state === 'suspended') {
-      this.ctx.resume().catch(() => {})
+      this.ctx.resume().catch(() => { })
     }
     return this.ctx
   }
@@ -123,6 +123,223 @@ class SoundEngine {
   remove() {
     this.noise(0.04, 1500, 'bandpass', 0.028, 0, 1.0)
     this.tone(330, 0.075, 'triangle', 0.055, 0, 195)
+  }
+
+  // Crisp paper-crumple swat tossing junk into the wastebasket
+  toss() {
+    this.noise(0.09, 2600, 'bandpass', 0.06, 0, 0.9)
+    this.noise(0.07, 1300, 'bandpass', 0.045, 0.035, 1.1)
+    this.tone(240, 0.08, 'triangle', 0.045, 0, 110)
+  }
+
+  // Brass pipe tick telegraph right before a flood card drops
+  chuteTick() {
+    this.tone(520, 0.035, 'triangle', 0.03, 0, 440)
+    this.noise(0.02, 2400, 'bandpass', 0.018, 0, 1.8)
+  }
+
+  // Snappy arcade jump whoosh
+  jump() {
+    this.tone(240, 0.14, 'triangle', 0.075, 0, 520)
+    this.noise(0.06, 1700, 'bandpass', 0.03, 0, 1.1)
+  }
+
+  // Soft grounded thump
+  land() {
+    this.tone(140, 0.07, 'sine', 0.055, 0, 72)
+    this.noise(0.035, 900, 'lowpass', 0.028, 0, 0.9)
+  }
+
+  // Spring trampoline boing!
+  bounce() {
+    this.tone(180, 0.24, 'triangle', 0.09, 0, 620)
+    this.tone(270, 0.2, 'sine', 0.05, 0.03, 740)
+  }
+
+  // Air-dash lunge whoosh
+  dash() {
+    this.noise(0.11, 2200, 'bandpass', 0.065, 0, 1.0)
+    this.tone(320, 0.1, 'triangle', 0.055, 0, 140)
+  }
+
+  // Punchy baseball-crack swat escalating with combo!
+  swat(combo = 1) {
+    const pitch = 1 + Math.min(8, combo - 1) * 0.09
+    this.noise(0.075, 1900, 'bandpass', 0.095, 0, 0.8)
+    this.tone(260 * pitch, 0.11, 'square', 0.045, 0, 520 * pitch)
+    this.tone(145, 0.09, 'triangle', 0.08, 0, 68)
+  }
+
+  // Rising pentatonic core pickup chime
+  pickup(stackCount = 1) {
+    const scale = [329.63, 392.0, 440.0, 523.25, 587.33, 659.25]
+    const n = scale[Math.min(scale.length - 1, Math.max(0, stackCount - 1))]
+    this.tone(n, 0.14, 'triangle', 0.08, 0, n * 1.12)
+    this.tone(n * 1.5, 0.12, 'sine', 0.035, 0.04)
+  }
+
+  // Playful spooky ghost hitchhike wobble
+  ghostBoo() {
+    this.tone(440, 0.2, 'sine', 0.065, 0, 290)
+    this.tone(360, 0.22, 'triangle', 0.05, 0.08, 220)
+  }
+
+  // Cloud bloat boop
+  hurt() {
+    this.tone(190, 0.13, 'sawtooth', 0.045, 0, 115)
+    this.noise(0.06, 800, 'lowpass', 0.045, 0, 0.8)
+  }
+
+  // Stage 4 portal rocket blast!
+  portalRocket() {
+    this.noise(0.36, 1400, 'bandpass', 0.09, 0, 0.7)
+    this.tone(160, 0.35, 'sawtooth', 0.065, 0, 520)
+    this.tone(392, 0.28, 'triangle', 0.07, 0.08, 784)
+  }
+
+  // Distant warm celebratory firework pop
+  firework() {
+    this.noise(0.18, 2400 + Math.random() * 800, 'bandpass', 0.042, 0, 1.3)
+    this.tone(520 + Math.random() * 240, 0.12, 'sine', 0.028, 0, 240)
+  }
+
+  // Subtle grounded wooden tap while running
+  step() {
+    this.noise(0.022, 680 + Math.random() * 220, 'lowpass', 0.022, 0, 0.8)
+    this.tone(110 + Math.random() * 18, 0.025, 'sine', 0.018, 0, 72)
+  }
+
+  // Brief two-note alert the moment the stack grows too tall for the Shredder
+  tension() {
+    this.tone(420, 0.06, 'triangle', 0.045, 0, 360)
+    this.tone(360, 0.09, 'triangle', 0.05, 0.07, 290)
+  }
+
+  // Soft soapy upward bloop when capsule floats into a bubble
+  bubbleCatch() {
+    this.tone(250, 0.14, 'sine', 0.07, 0, 460)
+    this.tone(380, 0.1, 'triangle', 0.035, 0.03, 560)
+  }
+
+  // Crisp pop when tapping a bubble to drop the capsule
+  bubblePop() {
+    this.noise(0.055, 2800, 'highpass', 0.065, 0, 1.4)
+    this.tone(540, 0.065, 'sine', 0.07, 0, 880)
+  }
+
+  // Warm bellows puff pushing the context capsule sideways
+  puff() {
+    this.noise(0.22, 950, 'bandpass', 0.085, 0, 0.85)
+    this.noise(0.16, 1650, 'bandpass', 0.045, 0.04, 1.2)
+    this.tone(180, 0.14, 'triangle', 0.035, 0, 110)
+  }
+
+  // Metallic brass pin snap when an auto-hook latches onto the capsule
+  latch() {
+    this.tone(620, 0.055, 'triangle', 0.065, 0, 940)
+    this.noise(0.035, 2600, 'highpass', 0.04, 0, 2.0)
+  }
+
+  // Playful happy AI ingest / chomp when context lands cleanly
+  chomp() {
+    this.tone(260, 0.08, 'triangle', 0.085, 0, 420)
+    this.tone(320, 0.09, 'triangle', 0.09, 0.09, 560)
+    this.noise(0.05, 1100, 'lowpass', 0.04, 0.05, 1.0)
+    this.noise(0.05, 1200, 'lowpass', 0.04, 0.14, 1.0)
+  }
+
+  // Dispatch simulation event list cleanly
+  playEvent(ev) {
+    if (!ev) return
+    switch (ev.name) {
+      case 'slam':
+      case 'slamOpen':
+        this.slam()
+        break
+      case 'jump':
+        this.jump()
+        break
+      case 'land':
+        this.land()
+        break
+      case 'bounce':
+        this.bounce()
+        break
+      case 'dash':
+        this.dash()
+        break
+      case 'swat':
+        this.swat(ev.combo || 1)
+        break
+      case 'pickup':
+        this.pickup(ev.count || 1)
+        break
+      case 'remove':
+        this.remove()
+        break
+      case 'snip':
+        this.snip(Boolean(ev.risky))
+        break
+      case 'shred':
+        this.guillotine()
+        break
+      case 'flood':
+        this.flood()
+        break
+      case 'ghostBoo':
+        this.ghostBoo()
+        break
+      case 'hurt':
+        this.hurt()
+        break
+      case 'glitch':
+        this.glitch()
+        break
+      case 'success':
+        this.success()
+        break
+      case 'scan':
+        this.scan()
+        break
+      case 'stamp':
+        this.stamp()
+        break
+      case 'portalRocket':
+        this.portalRocket()
+        break
+      case 'victory':
+        this.victory()
+        break
+      case 'firework':
+        this.firework()
+        break
+      case 'step':
+        this.step()
+        break
+      case 'tension':
+        this.tension()
+        break
+      case 'bubbleCatch':
+        this.bubbleCatch()
+        break
+      case 'bubblePop':
+        this.bubblePop()
+        break
+      case 'puff':
+        this.puff()
+        break
+      case 'latch':
+        this.latch()
+        break
+      case 'chomp':
+        this.chomp()
+        break
+      case 'lose':
+        this.lose()
+        break
+      default:
+        break
+    }
   }
 
   // Physical brass scissors double-snip (cautionary dull twang if risky cut)

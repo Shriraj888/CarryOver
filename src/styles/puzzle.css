@@ -1,0 +1,664 @@
+/* ==========================================================================
+   CarryOver: Cut the Context — Warm Kraft Drafting Box Styles
+   STRICT PALETTE RULE (matching tokens.css): Zero blue, purple, violet, cyan, or teal.
+   ========================================================================== */
+
+.cut-root {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: none;
+  background: var(--desk);
+  font-family: var(--font-ui);
+  color: var(--ink);
+}
+
+.cut-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  cursor: crosshair;
+  touch-action: none;
+}
+
+/* ── Tactile Letterpress Buttons ─────────────────────────────────────────── */
+.ct-btn {
+  appearance: none;
+  cursor: pointer;
+  border: 3px solid var(--ink);
+  border-radius: 14px;
+  padding: 0.72rem 1.4rem;
+  font-size: 0.96rem;
+  font-weight: 900;
+  letter-spacing: 0.04em;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+  box-shadow: 0 5px 0 var(--ink);
+  transition: transform 90ms ease, box-shadow 90ms ease, filter 120ms ease;
+}
+.ct-btn:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 7px 0 var(--ink);
+  filter: brightness(1.03);
+}
+.ct-btn:active {
+  transform: translateY(3px);
+  box-shadow: 0 2px 0 var(--ink);
+}
+.ct-btn-play {
+  background: var(--vermilion);
+  color: var(--paper);
+}
+.ct-btn-brass {
+  background: var(--brass-light);
+  color: var(--ink);
+}
+.ct-btn-olive {
+  background: var(--olive);
+  color: var(--paper);
+}
+.ct-btn-paper {
+  background: var(--paper);
+  color: var(--ink);
+}
+
+/* ── Title Overlay (Open Kraft Box with Live Swinging Rope) ──────────────── */
+.ct-title-layer {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  padding: clamp(0.65rem, 2.5vh, 1.35rem) 1rem clamp(0.6rem, 2.2vh, 1.15rem);
+}
+
+.ct-title-top {
+  pointer-events: auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 0.48rem;
+}
+
+.ct-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  background: var(--brass-light);
+  color: var(--ink);
+  border: 2.5px solid var(--ink);
+  border-radius: 999px;
+  padding: 0.2rem 0.85rem;
+  font-size: 0.72rem;
+  font-weight: 900;
+  letter-spacing: 0.1em;
+  box-shadow: 0 3px 0 var(--ink);
+}
+
+.ct-logo {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: clamp(2.3rem, 6.2vw, 3.8rem);
+  line-height: 0.94;
+  font-weight: 900;
+  letter-spacing: -0.02em;
+  color: var(--paper);
+  -webkit-text-stroke: 4px var(--ink);
+  paint-order: stroke fill;
+  text-shadow: 0 6px 0 var(--ink), 0 12px 22px rgba(35, 28, 22, 0.22);
+}
+
+.ct-sub {
+  margin: 0;
+  font-size: clamp(0.86rem, 1.9vw, 1.04rem);
+  font-weight: 800;
+  color: var(--ink);
+  background: rgba(255, 251, 242, 0.92);
+  border: 2.5px solid var(--ink);
+  border-radius: 999px;
+  padding: 0.2rem 0.95rem;
+  box-shadow: 0 3px 0 var(--ink);
+}
+
+.ct-title-bottom {
+  pointer-events: auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.55rem;
+}
+
+.ct-title-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.75rem;
+}
+
+.ct-title-hint {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.38rem;
+  font-size: 0.74rem;
+  font-weight: 800;
+  color: var(--ink-soft);
+  background: rgba(255, 251, 242, 0.88);
+  border: 2px solid var(--ink);
+  border-radius: 999px;
+  padding: 0.16rem 0.7rem;
+}
+
+/* ── Minimal Corner HUD ──────────────────────────────────────────────────── */
+.ct-hud {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 0.65rem 0.85rem;
+}
+
+.ct-hud-row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.ct-cluster {
+  pointer-events: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.42rem;
+  background: rgba(255, 251, 242, 0.94);
+  border: 2.5px solid var(--ink);
+  border-radius: 13px;
+  padding: 0.32rem 0.6rem;
+  box-shadow: 0 4px 0 var(--ink);
+}
+
+.ct-lvl-pill {
+  font-family: var(--font-mono);
+  font-size: 0.76rem;
+  font-weight: 900;
+  color: var(--paper);
+  background: var(--ink);
+  border-radius: 7px;
+  padding: 0.16rem 0.44rem;
+}
+
+.ct-route-pill {
+  font-family: var(--font-mono);
+  font-size: 0.74rem;
+  font-weight: 800;
+  color: var(--ink-soft);
+  padding: 0 0.18rem;
+}
+
+.ct-stars-hud {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.18rem;
+  padding-left: 0.38rem;
+  border-left: 2px solid var(--rule);
+}
+
+.ct-star-slot {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  border: 2px solid var(--ink);
+  background: var(--manila);
+  color: var(--ink-faint);
+  transition: transform 180ms cubic-bezier(0.2, 0.9, 0.3, 1.5), background 160ms ease;
+}
+.ct-star-slot.is-filled {
+  background: var(--brass-light);
+  color: var(--ink);
+  transform: scale(1.12);
+  animation: stampIn 220ms ease;
+}
+
+.ct-icon-btn {
+  appearance: none;
+  cursor: pointer;
+  width: 32px;
+  height: 32px;
+  border-radius: 9px;
+  border: 2.2px solid var(--ink);
+  background: var(--manila);
+  color: var(--ink);
+  display: grid;
+  place-items: center;
+  transition: background 110ms ease, transform 90ms ease;
+}
+.ct-icon-btn:hover {
+  background: var(--brass-light);
+  transform: translateY(-1px);
+}
+.ct-icon-btn.is-active {
+  background: var(--brass-light);
+}
+
+.ct-tip-wrap {
+  display: flex;
+  justify-content: center;
+  transition: opacity 280ms ease;
+}
+.ct-tip-pill {
+  font-size: 0.78rem;
+  font-weight: 800;
+  color: var(--ink);
+  background: rgba(255, 251, 242, 0.92);
+  border: 2px solid var(--ink);
+  border-radius: 999px;
+  padding: 0.22rem 0.85rem;
+  box-shadow: 0 3px 0 rgba(35, 28, 22, 0.25);
+}
+
+/* ── Level Select Cardboard Stamp Grid ───────────────────────────────────── */
+.ct-modal-bg {
+  position: fixed;
+  inset: 0;
+  background: rgba(35, 28, 22, 0.36);
+  display: grid;
+  place-items: center;
+  padding: 1rem;
+  overflow-y: auto;
+}
+
+.ct-card {
+  width: min(94vw, 650px);
+  background: var(--paper);
+  border: 4px solid var(--ink);
+  border-radius: 22px;
+  padding: 1.4rem 1.55rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.95rem;
+  box-shadow: 0 9px 0 var(--ink), 0 24px 48px rgba(35, 28, 22, 0.28);
+  animation: receiptRoll 240ms cubic-bezier(0.2, 0.9, 0.3, 1.3);
+}
+.ct-card.is-compact {
+  max-width: 440px;
+  align-items: center;
+  text-align: center;
+}
+
+.ct-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+}
+
+.ct-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.22rem 0.68rem;
+  border-radius: 999px;
+  border: 2.2px solid var(--ink);
+  font-size: 0.72rem;
+  font-weight: 900;
+  letter-spacing: 0.08em;
+  background: var(--brass-soft);
+  color: var(--ink);
+}
+.ct-tag.is-ok {
+  background: var(--sage);
+  color: var(--olive-deep);
+  border-color: var(--olive-deep);
+}
+
+.ct-card-h {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: clamp(1.5rem, 3.8vw, 2.05rem);
+  line-height: 1.08;
+  font-weight: 900;
+  color: var(--ink);
+}
+
+.ct-level-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.65rem;
+}
+
+.ct-lvl-tile {
+  appearance: none;
+  cursor: pointer;
+  border: 2.8px solid var(--ink);
+  border-radius: 14px;
+  background: var(--manila);
+  padding: 0.65rem 0.45rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.28rem;
+  box-shadow: 0 4px 0 var(--ink);
+  transition: transform 90ms ease, box-shadow 90ms ease, background 120ms ease;
+}
+.ct-lvl-tile:hover:not(:disabled) {
+  transform: translateY(-2px);
+  box-shadow: 0 6px 0 var(--ink);
+  background: var(--brass-soft);
+}
+.ct-lvl-tile:disabled {
+  cursor: not-allowed;
+  opacity: 0.56;
+  background: var(--sepia);
+  box-shadow: 0 2px 0 rgba(35, 28, 22, 0.35);
+}
+.ct-lvl-tile.is-done {
+  background: var(--sage);
+}
+.ct-lvl-num {
+  font-family: var(--font-display);
+  font-size: 1.45rem;
+  line-height: 1;
+  font-weight: 900;
+  color: var(--ink);
+}
+.ct-lvl-title {
+  font-size: 0.72rem;
+  font-weight: 800;
+  color: var(--ink-soft);
+  text-align: center;
+}
+.ct-lvl-route {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.2rem;
+  font-family: var(--font-mono);
+  font-size: 0.64rem;
+  font-weight: 800;
+  color: var(--copper);
+}
+
+/* ── Clickable HUD Route Button (switch target AI anytime) ───────────────── */
+.ct-route-btn {
+  appearance: none;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.28rem;
+  border: 2px solid var(--ink);
+  border-radius: 999px;
+  background: var(--manila);
+  color: var(--ink);
+  padding: 0.14rem 0.56rem;
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  font-weight: 800;
+  transition: background 110ms ease, transform 90ms ease;
+}
+.ct-route-btn:hover {
+  background: var(--brass-soft);
+  transform: translateY(-1px);
+}
+.ct-route-arrow {
+  color: var(--ink-faint);
+}
+
+/* ── Pre-Level Target AI Picker (keeps live character visible underneath!) ── */
+.ct-picker-bg {
+  position: fixed;
+  inset: 0;
+  background: rgba(35, 28, 22, 0.2);
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  padding: clamp(0.9rem, 4.5vh, 2.5rem) 1rem 1rem;
+  overflow-y: auto;
+}
+
+.ct-picker-card {
+  width: min(94vw, 680px);
+  background: rgba(255, 251, 242, 0.96);
+  border: 4px solid var(--ink);
+  border-radius: 22px;
+  padding: 1.15rem 1.35rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.78rem;
+  box-shadow: 0 9px 0 var(--ink), 0 22px 44px rgba(35, 28, 22, 0.26);
+  animation: receiptRoll 220ms cubic-bezier(0.2, 0.9, 0.3, 1.3);
+}
+
+.ct-picker-from {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  font-weight: 800;
+  color: var(--ink-soft);
+  background: var(--manila);
+  border: 2px solid var(--ink);
+  border-radius: 999px;
+  padding: 0.16rem 0.62rem;
+}
+
+.ct-ai-grid {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 0.55rem;
+}
+
+.ct-ai-tile {
+  appearance: none;
+  cursor: pointer;
+  border: 2.6px solid var(--ink);
+  border-radius: 14px;
+  background: var(--paper);
+  padding: 0.6rem 0.35rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.26rem;
+  box-shadow: 0 4px 0 var(--ink);
+  transition: transform 90ms ease, box-shadow 90ms ease, background 120ms ease;
+}
+.ct-ai-tile:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 6px 0 var(--ink);
+  background: var(--ai-belly);
+}
+.ct-ai-tile.is-selected {
+  background: var(--ai-belly);
+  box-shadow: 0 0 0 3px var(--ai-body), 0 6px 0 var(--ink);
+  transform: translateY(-2px);
+}
+
+.ct-ai-medal {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  border: 2.4px solid var(--ink);
+  background: var(--paper);
+  display: grid;
+  place-items: center;
+}
+
+.ct-ai-name {
+  font-size: 0.8rem;
+  font-weight: 900;
+  color: var(--ink);
+}
+
+.ct-ai-domain {
+  font-family: var(--font-mono);
+  font-size: 0.58rem;
+  font-weight: 700;
+  color: var(--ink-soft);
+  text-align: center;
+  word-break: break-word;
+}
+
+.ct-inline-logo {
+  display: inline-flex;
+  vertical-align: -4px;
+}
+.ct-tile-stars {
+  display: inline-flex;
+  gap: 0.14rem;
+}
+
+.ct-demo-toggle {
+  appearance: none;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  border: 2px dashed var(--ink-soft);
+  border-radius: 999px;
+  background: var(--scrap);
+  color: var(--ink-soft);
+  padding: 0.22rem 0.68rem;
+  font-size: 0.7rem;
+  font-weight: 800;
+}
+.ct-demo-toggle.is-on {
+  border-style: solid;
+  border-color: var(--olive-deep);
+  background: var(--sage);
+  color: var(--olive-deep);
+}
+
+/* ── Stage Clear & Finale Receipt ────────────────────────────────────────── */
+.ct-big-stars {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.55rem;
+  margin: 0.2rem 0;
+}
+.ct-big-star {
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  border: 3px solid var(--ink);
+  background: var(--manila);
+  color: var(--ink-faint);
+  display: grid;
+  place-items: center;
+  box-shadow: 0 4px 0 var(--ink);
+}
+.ct-big-star.is-earned {
+  background: var(--brass-light);
+  color: var(--ink);
+  animation: stampIn 280ms cubic-bezier(0.2, 0.9, 0.3, 1.45);
+}
+
+.ct-stat-strip {
+  display: flex;
+  justify-content: center;
+  gap: 1.2rem;
+  background: var(--manila);
+  border: 2.2px solid var(--ink);
+  border-radius: 12px;
+  padding: 0.5rem 0.9rem;
+  width: 100%;
+}
+.ct-stat-strip div {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  font-size: 0.7rem;
+  font-weight: 800;
+  color: var(--ink-soft);
+}
+.ct-stat-strip strong {
+  font-family: var(--font-mono);
+  font-size: 1rem;
+  color: var(--ink);
+}
+
+.ct-format-toggle {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.5rem;
+}
+.ct-fmt-btn {
+  appearance: none;
+  cursor: pointer;
+  border: 2.2px solid var(--ink);
+  border-radius: 10px;
+  background: var(--manila);
+  color: var(--ink-soft);
+  padding: 0.48rem 0.65rem;
+  font-size: 0.76rem;
+  font-weight: 800;
+}
+.ct-fmt-btn.is-active {
+  background: var(--sage);
+  border-color: var(--olive-deep);
+  color: var(--olive-deep);
+}
+
+.ct-format-note {
+  margin: 0;
+  font-size: 0.8rem;
+  color: var(--ink-soft);
+  background: var(--scrap);
+  border: 1.8px dashed var(--rule-strong);
+  border-radius: 10px;
+  padding: 0.52rem 0.78rem;
+  line-height: 1.4;
+}
+
+.ct-credit {
+  margin: 0;
+  text-align: center;
+  font-size: 0.82rem;
+  color: var(--ink-soft);
+  padding-top: 0.5rem;
+  border-top: 2px dashed rgba(35, 28, 22, 0.16);
+}
+.ct-credit a {
+  color: var(--copper);
+  font-weight: 900;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.2rem;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.ct-btn-row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.65rem;
+}
+
+@media (max-width: 640px) {
+  .ct-level-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .ct-ai-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .ct-format-toggle {
+    grid-template-columns: 1fr;
+  }
+  .ct-route-btn > span:not(.ct-route-arrow) {
+    display: none;
+  }
+  .ct-card {
+    padding: 1.1rem 1.05rem;
+  }
+}
