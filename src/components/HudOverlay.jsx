@@ -16,6 +16,7 @@ export default function HudOverlay({
   sourceId,
   targetId,
   mode,
+  approachPrompt = false,
   ropeBtnPos,
   showMobileAiCards,
   boxTopPx,
@@ -251,22 +252,33 @@ export default function HudOverlay({
         </>
       )}
 
+      {/* Subtle spotlight backdrop when prompting player to choose an approach */}
+      {approachPrompt && hud.phase !== 'win' && (
+        <div className="ct-approach-scrim" aria-hidden="true" />
+      )}
+
       {/* On-screen Approach Switcher buttons floating right beside the rope! */}
       {hud.phase !== 'win' && (
         <div
-          className="ct-rope-dock"
+          className={`ct-rope-dock${approachPrompt ? ' is-prompt' : ''}`}
           style={
             ropeBtnPos
               ? { left: `${ropeBtnPos.x}px`, top: `${ropeBtnPos.y}px` }
               : undefined
           }
           role="group"
-          aria-label="Transfer approach"
+          aria-label="Select the approach to transfer context"
         >
+          {approachPrompt && (
+            <div className="ct-approach-callout" role="status" aria-live="polite">
+              <strong>Select the approach to transfer context</strong>
+              <small>Pick one to begin</small>
+            </div>
+          )}
           <span className="ct-rope-dock-label">APPROACH</span>
           <button
             type="button"
-            className={`ct-rope-btn${!isScrap ? ' is-active is-trad' : ''}`}
+            className={`ct-rope-btn${!approachPrompt && !isScrap ? ' is-active is-trad' : approachPrompt ? ' is-choice-trad' : ''}`}
             onClick={() => onSwitchMode('traditional')}
             title="Use Traditional approach: cut the rope manually"
           >
@@ -278,7 +290,7 @@ export default function HudOverlay({
           </button>
           <button
             type="button"
-            className={`ct-rope-btn${isScrap ? ' is-active is-scrap' : ''}`}
+            className={`ct-rope-btn${!approachPrompt && isScrap ? ' is-active is-scrap' : approachPrompt ? ' is-choice-scrap' : ''}`}
             onClick={() => onSwitchMode('scrap')}
             title="Use Scrapper approach: auto-collect & inject"
           >

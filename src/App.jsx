@@ -72,6 +72,7 @@ export default function App() {
   const sourceIdRef = useRef(LEVELS[0].from)
   const targetIdRef = useRef(LEVELS[0].to)
   const modeRef = useRef('traditional') // 'traditional' | 'scrap'
+  const approachPromptRef = useRef(false)
   const scrapSpeedRef = useRef(1)
   const pointerRef = useRef({
     active: false,
@@ -90,6 +91,7 @@ export default function App() {
   const [selectedSource, setSelectedSource] = useState(LEVELS[0].from)
   const [selectedTarget, setSelectedTarget] = useState(LEVELS[0].to)
   const [mode, setMode] = useState('traditional')
+  const [approachPrompt, setApproachPrompt] = useState(false)
   const [scrapSpeed, setScrapSpeed] = useState(1)
   const [muted, setMuted] = useState(sound.muted)
   const [viewport, setViewport] = useState(() => ({
@@ -127,7 +129,13 @@ export default function App() {
     setHud(snapshotHud(st))
   }
 
-  const startLevelPlay = (idx, targetId, playMode, sourceId, { withIntro = true } = {}) => {
+  const startLevelPlay = (
+    idx,
+    targetId,
+    playMode,
+    sourceId,
+    { withIntro = true, askApproach = false } = {}
+  ) => {
     const safeIdx = Math.max(0, Math.min(LEVELS.length - 1, idx))
     const chosenSource = sourceId || sourceIdRef.current || LEVELS[safeIdx].from
     const chosen = targetId || targetIdRef.current || LEVELS[safeIdx].to
@@ -142,6 +150,8 @@ export default function App() {
     setSelectedTarget(chosen)
     modeRef.current = nextMode
     setMode(nextMode)
+    approachPromptRef.current = Boolean(askApproach)
+    setApproachPrompt(Boolean(askApproach))
     screenRef.current = 'play'
     setScreen('play')
     const st = createPuzzleState(LEVELS[safeIdx], {
@@ -242,8 +252,10 @@ export default function App() {
       const st = stateRef.current
       if (st) {
         while (accumulator >= FIXED_DT) {
-          // Pause rope drops & Scrapper motion while previewing, keeping gentle idle motion alive
-          if (screenRef.current !== 'pick') {
+          // Pause physics while picking route or choosing Traditional/Scrapper approach (intro still animates!)
+          const pauseForApproach =
+            screenRef.current === 'play' && approachPromptRef.current && st.phase === 'play'
+          if (screenRef.current !== 'pick' && !pauseForApproach) {
             stepPuzzle(st, FIXED_DT)
           } else {
             st.time += FIXED_DT
@@ -327,7 +339,7 @@ export default function App() {
   const onPointerDown = (e) => {
     const st = stateRef.current
     if (!st || screenRef.current === 'select' || screenRef.current === 'pick') return
-    if (st.mode === 'scrap') return
+    if (st.mode === 'scrap' || approachPromptRef.current) return
     if (st.phase !== 'play' && st.phase !== 'title') return
     const rect = canvasRef.current.getBoundingClientRect()
     const pt = screenToWorld(e.clientX, e.clientY, rect)
@@ -348,7 +360,7 @@ export default function App() {
   const onPointerMove = (e) => {
     const p = pointerRef.current
     const st = stateRef.current
-    if (!p.active || !st || p.id !== e.pointerId || st.mode === 'scrap') return
+    if (!p.active || !st || p.id !== e.pointerId || st.mode === 'scrap' || approachPromptRef.current) return
     const rect = canvasRef.current.getBoundingClientRect()
     const pt = screenToWorld(e.clientX, e.clientY, rect)
     const segLen = Math.hypot(pt.x - p.lastX, pt.y - p.lastY)
@@ -511,7 +523,10 @@ export default function App() {
           onSelect={handlePickTargetLive}
           onStart={() => {
             sound.click(1.14)
-            startLevelPlay(levelIdx, selectedTarget, mode, selectedSource)
+            startLevelPlay(levelIdx, selectedTarget, 'traditional', selectedSource, {
+              withIntro: true,
+              askApproach: true,
+            })
           }}
           onBack={openLevels}
         />
@@ -524,6 +539,7 @@ export default function App() {
           sourceId={selectedSource}
           targetId={selectedTarget}
           mode={mode}
+          approachPrompt={approachPrompt && hud.phase === 'play'}
           ropeBtnPos={ropeBtnPos}
           showMobileAiCards={showMobileAiCards}
           boxTopPx={boxTopPx}
@@ -536,7 +552,17 @@ export default function App() {
           onSkipScrapper={handleSkipScrapper}
           onSwitchMode={(nextMode) => {
             sound.click(nextMode === 'scrap' ? 1.12 : 1.0)
-            startLevelPlay(levelIdx, selectedTarget, nextMode, selectedSource, { withIntro: false })
+            const wasPrompt = approachPromptRef.current
+            approachPromptRef.current = false
+            setApproachPrompt(false)
+            // Keep the just-plotted board intact when confirming Traditional right after the intro!
+            if (wasPrompt && nextMode === 'traditional' && modeRef.current === 'traditional') {
+              return
+            }
+            startLevelPlay(levelIdx, selectedTarget, nextMode, selectedSource, {
+              withIntro: false,
+              askApproach: false,
+            })
           }}
           onRestart={() => {
             sound.click(0.95)
