@@ -2,7 +2,7 @@
 
 A browser game about losing your project's context when you switch AI chats.
 
-Your app is due at 6:00 PM and your AI chat hits its limit. Pack the right facts into a limited context window, move to the next model, and finish before the clock does.
+Your AI chat hits its rate limit mid-project. Salvage the right facts into a new model's window, avoid outdated plans and truncation, and finish with a 1-click capture transfer.
 
 Built at LARPATHON, 22 December 2026. Inspired by Cross Context, a browser extension by the same author that carries chat context between AI platforms.
 
@@ -11,4 +11,4 @@ Built at LARPATHON, 22 December 2026. Inspired by Cross Context, a browser exten
     npm run dev
 
 ## Play
-Live link: _add after deploy_
+Live link: TBD 
