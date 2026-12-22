@@ -8,6 +8,7 @@ export default function HudOverlay({
   sourceId,
   targetId,
   mode,
+  ropeBtnPos,
   totalLevels,
   muted,
   scrapSpeed,
@@ -27,31 +28,17 @@ export default function HudOverlay({
   return (
     <div className="ct-hud">
       <div className="ct-hud-row">
-        {/* Top-Left: Level, Mode Badge, clickable Route, and 3 Live Context Chip Slots */}
+        {/* Top-Left: Level, clickable Route, and 3 Live Context Chip Slots */}
         <div className="ct-cluster">
           <span className="ct-lvl-pill">
             {level.id}/{totalLevels}
           </span>
           <button
             type="button"
-            className={`ct-part-pill${isScrap ? ' is-scrap' : ''}`}
-            onClick={() => onSwitchMode(isScrap ? 'traditional' : 'scrap')}
-            title={isScrap ? 'Switch to Part 1: Traditional Manual' : 'Switch to Part 2: Scrap-Based'}
-            aria-label={isScrap ? 'Part 2 Scrap-Based mode. Click to switch to Part 1 Traditional.' : 'Part 1 Traditional mode. Click to switch to Part 2 Scrap-Based.'}
-          >
-            {isScrap ? (
-              <Bot size={12} strokeWidth={2.6} aria-hidden="true" />
-            ) : (
-              <Scissors size={12} strokeWidth={2.6} aria-hidden="true" />
-            )}
-            <span>{isScrap ? 'P2 · SCRAP' : 'P1 · MANUAL'}</span>
-          </button>
-          <button
-            type="button"
             className="ct-route-btn"
             onClick={onChangeTarget}
-            title="Switch target AI or mode preview"
-            aria-label={`Transferring from ${fromP.name} to ${toP.name}. Click to change target AI.`}
+            title="Switch source or target AI"
+            aria-label={`Transferring from ${fromP.name} to ${toP.name}. Click to change AI platforms.`}
           >
             <AiLogo id={fromP.id} size={13} color={fromP.body} />
             <span>{fromP.short}</span>
@@ -88,11 +75,11 @@ export default function HudOverlay({
           </span>
           <span className="ct-pipe-sep">→</span>
           <span className={`ct-pipe-step${hud.pipelineStage === 'inject' ? ' is-active' : hud.pipelineStage === 'done' ? ' is-done' : ''}`}>
-            {isScrap ? '3. INJECT' : '3. INJECT'}
+            3. INJECT
           </span>
         </div>
 
-        {/* Top-Right: Mode-specific controls + Restart, Mute, Level Select */}
+        {/* Top-Right: Approach-specific controls + Restart, Mute, Level Select */}
         <div className="ct-cluster">
           {isScrap ? (
             <>
@@ -160,16 +147,78 @@ export default function HudOverlay({
         </div>
       </div>
 
+      {/* On-screen Approach Switcher buttons floating right beside the rope! */}
+      {hud.phase !== 'win' && (
+        <div
+          className="ct-rope-dock"
+          style={
+            ropeBtnPos
+              ? { left: `${ropeBtnPos.x}px`, top: `${ropeBtnPos.y}px` }
+              : undefined
+          }
+          role="group"
+          aria-label="Transfer approach"
+        >
+          <span className="ct-rope-dock-label">APPROACH</span>
+          <button
+            type="button"
+            className={`ct-rope-btn${!isScrap ? ' is-active is-trad' : ''}`}
+            onClick={() => onSwitchMode('traditional')}
+            title="Use Traditional approach: cut the rope manually"
+          >
+            <Scissors size={14} strokeWidth={2.6} aria-hidden="true" />
+            <span>
+              <strong>Traditional</strong>
+              <small>Cut manually</small>
+            </span>
+          </button>
+          <button
+            type="button"
+            className={`ct-rope-btn${isScrap ? ' is-active is-scrap' : ''}`}
+            onClick={() => onSwitchMode('scrap')}
+            title="Use Scrapper approach: auto-collect & inject"
+          >
+            <Bot size={15} strokeWidth={2.5} aria-hidden="true" />
+            <span>
+              <strong>Scrapper</strong>
+              <small>Auto-inject</small>
+            </span>
+          </button>
+        </div>
+      )}
+
       {/* Contextual mechanic cue pill */}
-      <div className="ct-tip-wrap" style={{ opacity: isScrap ? (hud.phase === 'win' ? 0 : 1) : hud.showTip ? 1 : 0 }}>
-        <span className={`ct-tip-pill${isScrap ? ' is-scrap' : ''}`}>
-          {isScrap ? (
+      <div
+        className="ct-tip-wrap"
+        style={{
+          opacity:
+            hud.phase === 'intro_scrape' || hud.phase === 'intro_plot'
+              ? 1
+              : isScrap
+                ? hud.phase === 'win'
+                  ? 0
+                  : 1
+                : hud.showTip
+                  ? 1
+                  : 0,
+        }}
+      >
+        <span className={`ct-tip-pill${isScrap || hud.phase === 'intro_scrape' || hud.phase === 'intro_plot' ? ' is-scrap' : ''}`}>
+          {hud.phase === 'intro_scrape' ? (
+            <>
+              <strong>1. Scraping {fromP.name} chat:</strong> Extracting context snapshot…
+            </>
+          ) : hud.phase === 'intro_plot' ? (
+            <>
+              <strong>2. Plotting context:</strong> Placing ball &amp; chips into the game…
+            </>
+          ) : isScrap ? (
             <>
               <strong>Scrapper ({hud.scrapStage?.toUpperCase() || 'SCAN'}):</strong> Collecting transfer &amp; injecting into <strong>{toP.name}</strong>…
             </>
           ) : (
             <>
-              <strong>Part 1 · {level.title}:</strong> {level.subtitle}
+              <strong>Traditional · {level.title}:</strong> {level.subtitle}
             </>
           )}
         </span>

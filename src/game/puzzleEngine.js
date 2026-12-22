@@ -172,11 +172,12 @@ function orderChipsForScrapper(chips, startX, startY) {
   return ordered
 }
 
-export function createPuzzleState(levelDef, { isTitle = false, targetPersona, sourcePersona, mode = 'traditional' } = {}) {
+export function createPuzzleState(levelDef, { isTitle = false, targetPersona, sourcePersona, mode = 'traditional', playIntro = false } = {}) {
   const capX = levelDef.capsule.x
   const capY = levelDef.capsule.y
   const effectiveMode = isTitle ? 'traditional' : mode === 'scrap' ? 'scrap' : 'traditional'
   const effectiveSource = sourcePersona || levelDef.from || 'claude'
+  const runIntro = Boolean(playIntro && !isTitle)
 
   const ropes = (levelDef.ropes || []).map((r, i) => {
     const d = dist(r.ax, r.ay, capX, capY)
@@ -244,7 +245,7 @@ export function createPuzzleState(levelDef, { isTitle = false, targetPersona, so
   const hazards = (levelDef.hazards || []).map((hz, i) => ({
     id: hz.id || `hz${i + 1}`,
     type: hz.type || 'spike', // 'spike' | 'shredder'
-    label: hz.label || (hz.type === 'shredder' ? 'CONTEXT FULL' : '429'),
+    label: hz.label || (hz.type === 'shredder' ? 'context window full' : '429'),
     x: hz.x ?? hz.ax ?? 0,
     y: hz.y ?? hz.ay ?? 0,
     w: hz.w ?? 96,
@@ -297,10 +298,42 @@ export function createPuzzleState(levelDef, { isTitle = false, targetPersona, so
       collected: false,
       flyTimer: 0,
       bobPhase: i * 1.7,
+      plotScale: runIntro ? 0 : 1,
+      plotVisible: !runIntro,
     }
   })
 
   const orderedChipIds = orderChipsForScrapper(chips, capX, capY).map((c) => c.id)
+  const introPlots = runIntro
+    ? [
+        {
+          kind: 'capsule',
+          chipId: null,
+          fromX: 28,
+          fromY: 310,
+          toX: capX,
+          toY: capY,
+          delay: 0.0,
+          dur: 0.42,
+          landed: false,
+          label: 'con_01',
+          color: PALETTE.brassLight,
+        },
+        ...chips.map((c, idx) => ({
+          kind: 'chip',
+          chipId: c.id,
+          fromX: 28,
+          fromY: 266 + idx * 42,
+          toX: c.x,
+          toY: c.y,
+          delay: 0.12 + idx * 0.1,
+          dur: 0.4,
+          landed: false,
+          label: c.label,
+          color: c.fill,
+        })),
+      ]
+    : []
 
   return {
     levelId: levelDef.id,
@@ -308,9 +341,15 @@ export function createPuzzleState(levelDef, { isTitle = false, targetPersona, so
     isTitle,
     sourcePersona: effectiveSource,
     mode: effectiveMode, // 'traditional' | 'scrap'
-    phase: isTitle ? 'title' : 'play', // 'title' | 'play' | 'eating' | 'win' | 'failing' | 'lose'
+    phase: isTitle ? 'title' : runIntro ? 'intro_scrape' : 'play', // 'title' | 'intro_scrape' | 'intro_plot' | 'play' | 'eating' | 'win' | 'failing' | 'lose'
     time: 0,
     runTime: 0,
+    introTimer: 0,
+    introStartedSound: false,
+    introPlots,
+    capsulePlotVisible: !runIntro,
+    capsulePlotScale: runIntro ? 0 : 1,
+    ropeReveal: runIntro ? 0 : 1,
     cuts: 0,
     puffs: 0,
     chipsCollected: 0,
@@ -320,19 +359,19 @@ export function createPuzzleState(levelDef, { isTitle = false, targetPersona, so
     pipelineStage: isTitle ? 'carry' : 'scrape', // 'scrape' | 'carry' | 'inject' | 'done'
     scrapper: {
       active: effectiveMode === 'scrap',
-      stage: effectiveMode === 'scrap' ? 'scan' : 'idle', // 'idle' | 'scan' | 'grab' | 'collect' | 'inject' | 'done'
+      stage: effectiveMode === 'scrap' ? (runIntro ? 'grab' : 'scan') : 'idle', // 'idle' | 'scan' | 'grab' | 'collect' | 'inject' | 'done'
       stageTimer: 0,
       speedMult: 1,
-      x: 70,
-      y: 236,
-      startX: 70,
-      startY: 236,
+      x: 15,
+      y: 250,
+      startX: 15,
+      startY: 250,
       angle: 0,
       hoverPhase: 0,
       clawOpen: 1,
       beamActive: effectiveMode === 'scrap',
       beamKind: 'scan', // 'scan' | 'grab' | 'chip' | 'inject'
-      beamTargetX: 70,
+      beamTargetX: 15,
       beamTargetY: 290,
       carryingCapsule: false,
       chipOrder: orderedChipIds,
@@ -345,23 +384,21 @@ export function createPuzzleState(levelDef, { isTitle = false, targetPersona, so
       capsuleOriginX: capX,
       capsuleOriginY: capY,
     },
-    transferFlights: isTitle
+    transferFlights: isTitle || runIntro || effectiveMode === 'scrap'
       ? []
-      : effectiveMode === 'scrap'
-        ? []
-        : [
-            {
-              kind: 'scrape',
-              x1: 72,
-              y1: 230,
-              x2: capX,
-              y2: capY,
-              t: 0,
-              dur: 0.72,
-              label: 'con_01',
-              color: PALETTE.brassLight,
-            },
-          ],
+      : [
+          {
+            kind: 'scrape',
+            x1: 15,
+            y1: 230,
+            x2: capX,
+            y2: capY,
+            t: 0,
+            dur: 0.72,
+            label: 'con_01',
+            color: PALETTE.brassLight,
+          },
+        ],
     loseReason: null, // 'out' | 'spike' | 'shredder' | 'bug'
     failTimer: 0,
     eatTimer: 0,
@@ -612,7 +649,7 @@ function triggerFail(state, reason) {
   if (reason === 'spike' || reason === 'shredder') {
     emit(state, reason === 'shredder' ? 'shred' : 'glitch')
     spawnParticles(state, state.capsule.x, state.capsule.y, 20, PALETTE.vermilionBright, PALETTE.brassLight, 260, 420)
-    const msg = reason === 'shredder' ? 'CONTEXT FULL' : 'HTTP 429!'
+    const msg = reason === 'shredder' ? 'context window full' : 'HTTP 429!'
     spawnPopup(state, clamp(state.capsule.x, BOX.x + 90, BOX.x + BOX.w - 90), clamp(state.capsule.y - 24, BOX.y + 40, BOX.y + BOX.h - 40), msg, PALETTE.vermilion, PALETTE.paper, 1.1)
   } else if (reason === 'bug') {
     emit(state, 'hurt')
@@ -951,8 +988,8 @@ function collectChipForScrapper(state, chip) {
     kind: 'chip',
     x1: chip.x,
     y1: chip.y,
-    x2: 1208,
-    y2: 280 + state.chipsCollected * 28,
+    x2: 1265,
+    y2: 410 + state.chipsCollected * 24,
     t: 0,
     dur: 0.56,
     label: chip.label,
@@ -1000,6 +1037,14 @@ export function skipScrapper(state) {
   const sc = state.scrapper
   const cap = state.capsule
   const tg = state.target
+  state.capsulePlotVisible = true
+  state.capsulePlotScale = 1
+  state.ropeReveal = 1
+  state.introPlots = []
+  for (const ch of state.chips) {
+    ch.plotVisible = true
+    ch.plotScale = 1
+  }
   if (!sc.snippedOnGrab) {
     snipAllRopesForScrapper(state)
     sc.snippedOnGrab = true
@@ -1104,12 +1149,12 @@ function stepScrapperMode(state, rawDt) {
     const p = clamp(sc.stageTimer / dur, 0, 1)
     state.scrapeProgress = p
     state.pipelineStage = 'scrape'
-    sc.x = 70
-    sc.y = 228 + p * 124
+    sc.x = 15
+    sc.y = 250 + p * 165
     sc.angle = 0.08 * Math.sin(p * Math.PI * 3)
     sc.beamActive = true
     sc.beamKind = 'scan'
-    sc.beamTargetX = 70
+    sc.beamTargetX = 15
     sc.beamTargetY = sc.y + 42
     if (p >= 1) {
       sc.stage = 'grab'
@@ -1272,8 +1317,8 @@ function stepScrapperMode(state, rawDt) {
           kind: 'inject',
           x1: tg.x,
           y1: tg.y - 12,
-          x2: 1208,
-          y2: 245,
+          x2: 1265,
+          y2: 280,
           t: 0,
           dur: 0.52,
           label: 'con_01.md',
@@ -1310,6 +1355,116 @@ function stepScrapperMode(state, rawDt) {
   return state
 }
 
+function stepIntroSequence(state, dt) {
+  const sc = state.scrapper
+  for (const b of state.bubbles) {
+    b.bobPhase += dt * 2.0
+    if (b.state === 'idle') {
+      b.x = b.baseX + Math.sin(b.bobPhase * 0.7) * 5
+      b.y = b.baseY + Math.cos(b.bobPhase) * 6
+    }
+  }
+  if (sc?.active) {
+    sc.hoverPhase += dt * 4.5
+  }
+
+  // Phase 1: Scrape the Source Chat panel with the sweeping amber beam!
+  if (state.phase === 'intro_scrape') {
+    const dur = 0.74
+    if (!state.introStartedSound) {
+      state.introStartedSound = true
+      emit(state, 'scan')
+    }
+    state.introTimer += dt
+    const p = clamp(state.introTimer / dur, 0, 1)
+    state.scrapeProgress = p
+    state.pipelineStage = 'scrape'
+    if (sc?.active) {
+      sc.x = 15
+      sc.y = 250 + p * 165
+      sc.beamActive = true
+      sc.beamKind = 'scan'
+      sc.beamTargetX = 15
+      sc.beamTargetY = sc.y + 42
+    }
+    if (p >= 1) {
+      state.phase = 'intro_plot'
+      state.introTimer = 0
+      state.scrapeProgress = 1
+      spawnPopup(state, 108, 250, 'SCRAPED! PLOTTING…', PALETTE.brassLight, PALETTE.ink, 0.9)
+      if (sc?.active) {
+        sc.beamActive = false
+        sc.startX = sc.x
+        sc.startY = sc.y
+      }
+    }
+    return state
+  }
+
+  // Phase 2: Fly scraped ball & chips out of Source Chat and plot them onto the board!
+  if (state.phase === 'intro_plot') {
+    state.introTimer += dt
+    state.pipelineStage = 'scrape'
+    let allDone = true
+
+    for (let i = 0; i < state.introPlots.length; i += 1) {
+      const pl = state.introPlots[i]
+      const elapsed = state.introTimer - pl.delay
+      if (elapsed < pl.dur) allDone = false
+      if (elapsed >= pl.dur && !pl.landed) {
+        pl.landed = true
+        if (pl.kind === 'capsule') {
+          state.capsulePlotVisible = true
+          state.capsulePlotScale = 1.24
+          emit(state, 'latch')
+          spawnParticles(state, pl.toX, pl.toY, 12, PALETTE.brassLight, PALETTE.paper, 150, 200)
+        } else {
+          const ch = state.chips.find((c) => c.id === pl.chipId)
+          if (ch) {
+            ch.plotVisible = true
+            ch.plotScale = 1.32
+            emit(state, 'pickup', { count: 1 + i })
+            spawnParticles(state, pl.toX, pl.toY, 10, pl.color, PALETTE.paper, 140, 180)
+          }
+        }
+      }
+    }
+
+    if (state.capsulePlotVisible) {
+      state.capsulePlotScale += (1 - state.capsulePlotScale) * Math.min(1, dt * 13)
+      state.ropeReveal = Math.min(1, state.ropeReveal + dt * 3.8)
+    }
+    for (const ch of state.chips) {
+      if (ch.plotVisible) {
+        ch.plotScale += (1 - ch.plotScale) * Math.min(1, dt * 14)
+        ch.bobPhase += dt * 3.1
+      }
+    }
+
+    if (allDone && state.introTimer >= 0.86) {
+      state.phase = 'play'
+      state.capsulePlotVisible = true
+      state.capsulePlotScale = 1
+      state.ropeReveal = 1
+      for (const ch of state.chips) {
+        ch.plotVisible = true
+        ch.plotScale = 1
+      }
+      state.pipelineStage = 'carry'
+      state.introPlots = []
+      if (sc?.active) {
+        sc.stage = 'grab'
+        sc.stageTimer = 0
+        sc.startX = sc.x
+        sc.startY = sc.y
+      }
+    }
+    return state
+  }
+
+  return state
+}
+
 export function stepPuzzle(state, dt = FIXED_DT) {
   state.events = []
   state.time += dt
@@ -1326,6 +1481,11 @@ export function stepPuzzle(state, dt = FIXED_DT) {
       bg.y += bg.vy * dt
       bg.rot += dt * 7
     }
+  }
+
+  // First scrape Source Chat, then plot ball & chips onto the game board!
+  if (state.phase === 'intro_scrape' || state.phase === 'intro_plot') {
+    return stepIntroSequence(state, dt)
   }
 
   // Delegate to automated Scrapper choreography when in Part 2 (Scrap-Based Transfer)!
@@ -1532,7 +1692,7 @@ export function stepPuzzle(state, dt = FIXED_DT) {
   tg.mood = td <= TARGET_DETECT_RADIUS ? 'open' : 'idle'
   tg.mouthOpen += (desiredOpen - tg.mouthOpen) * Math.min(1, dt * 11)
 
-  // Check 429 Spikes & Moving CONTEXT FULL Shredders
+  // Check 429 Spikes & Moving context window full Shredders
   const hitR = cap.r * HAZARD_HIT_SCALE
   for (const hz of state.hazards) {
     if (hz.type === 'shredder') {

@@ -66,7 +66,7 @@ export default function LevelSelectOverlay({
                   ))}
                 </span>
                 {unlocked && scrapCleared && (
-                  <span className="ct-tile-scrap mono">P2 ✓</span>
+                  <span className="ct-tile-scrap mono">SCRAP ✓</span>
                 )}
               </button>
             )

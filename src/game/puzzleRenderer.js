@@ -26,23 +26,25 @@ function inkedRect(ctx, x, y, w, h, r, fill, lw = 2.6, stroke = INK) {
 }
 
 function drawDeskAndBox(ctx, state) {
-  // Sunlit drafting desk outer margin
-  const deskGrad = ctx.createRadialGradient(WORLD_W * 0.2, 0, 40, WORLD_W * 0.5, WORLD_H * 0.5, 920)
+  // Sunlit drafting desk outer margin (extends generously beyond WORLD_W for wide side panels)
+  const deskMinX = -220
+  const deskMaxX = WORLD_W + 220
+  const deskGrad = ctx.createRadialGradient(WORLD_W * 0.2, 0, 40, WORLD_W * 0.5, WORLD_H * 0.5, 1080)
   deskGrad.addColorStop(0, '#FFF8E8')
   deskGrad.addColorStop(0.55, PALETTE.desk)
   deskGrad.addColorStop(1, PALETTE.deskDeep)
   ctx.fillStyle = deskGrad
-  ctx.fillRect(0, 0, WORLD_W, WORLD_H)
+  ctx.fillRect(deskMinX, -80, deskMaxX - deskMinX, WORLD_H + 160)
 
   // Subtle architectural grid on the outer desk
   ctx.save()
   ctx.strokeStyle = PALETTE.deskGrid
   ctx.lineWidth = 1
-  for (let gx = 0; gx <= WORLD_W; gx += 32) {
-    ctx.beginPath(); ctx.moveTo(gx, 0); ctx.lineTo(gx, WORLD_H); ctx.stroke()
+  for (let gx = -224; gx <= deskMaxX; gx += 32) {
+    ctx.beginPath(); ctx.moveTo(gx, -80); ctx.lineTo(gx, WORLD_H + 80); ctx.stroke()
   }
-  for (let gy = 0; gy <= WORLD_H; gy += 32) {
-    ctx.beginPath(); ctx.moveTo(0, gy); ctx.lineTo(WORLD_W, gy); ctx.stroke()
+  for (let gy = -64; gy <= WORLD_H + 64; gy += 32) {
+    ctx.beginPath(); ctx.moveTo(deskMinX, gy); ctx.lineTo(deskMaxX, gy); ctx.stroke()
   }
   ctx.restore()
 
@@ -237,13 +239,16 @@ function drawRopeChain(ctx, nodes, alpha = 1, stress = 0) {
 }
 
 function drawRopesAndStubs(ctx, state) {
+  const ropeAlpha = state.ropeReveal ?? 1
   for (const s of state.stubs) {
     const a = Math.max(0, s.life / s.maxLife)
     drawRopeChain(ctx, s.nodes, a * 0.9, 0)
   }
   for (const r of state.ropes) {
     if (r.cut) continue
-    drawRopeChain(ctx, r.nodes, 1, r.stress)
+    if (ropeAlpha > 0.02) {
+      drawRopeChain(ctx, r.nodes, ropeAlpha, r.stress)
+    }
     drawPin(ctx, r.ax, r.ay, r.isAuto)
   }
   // Draw pins even after ropes are cut so anchors stay mounted on the box wall!
@@ -452,8 +457,21 @@ function drawHazards(ctx, state) {
 function drawChips(ctx, state) {
   for (const c of state.chips) {
     if (c.collected && c.flyTimer >= 1) continue
+    if (c.plotVisible === false) {
+      // Subtle dashed landing slot showing where this scraped chip will plot!
+      ctx.save()
+      ctx.translate(c.x, c.y)
+      ctx.strokeStyle = 'rgba(150, 93, 14, 0.32)'
+      ctx.lineWidth = 2
+      ctx.setLineDash([4, 4])
+      ctx.beginPath(); ctx.arc(0, 0, 17, 0, Math.PI * 2); ctx.stroke()
+      ctx.setLineDash([])
+      ctx.restore()
+      continue
+    }
     const bob = c.collected ? 0 : Math.sin(c.bobPhase) * 4.5
-    const scale = c.collected ? 1 + c.flyTimer * 0.5 : 1
+    const pop = c.plotScale ?? 1
+    const scale = (c.collected ? 1 + c.flyTimer * 0.5 : 1) * pop
     const alpha = c.collected ? 1 - c.flyTimer : 1
 
     ctx.save()
@@ -659,13 +677,26 @@ function drawCapsule(ctx, state) {
   if (cap.broken) return
   if (state.phase === 'win') return
 
+  if (state.capsulePlotVisible === false) {
+    ctx.save()
+    ctx.translate(cap.x, cap.y)
+    ctx.strokeStyle = 'rgba(150, 93, 14, 0.38)'
+    ctx.lineWidth = 2.4
+    ctx.setLineDash([6, 5])
+    ctx.beginPath(); ctx.arc(0, 0, cap.r, 0, Math.PI * 2); ctx.stroke()
+    ctx.setLineDash([])
+    ctx.restore()
+    return
+  }
+
   const srcP = AI_PERSONAS[state.sourcePersona || state.level.from] || AI_PERSONAS.claude
   const logoPath = getLogoPath2D(srcP.id)
+  const plotPop = state.capsulePlotScale ?? 1
 
   ctx.save()
   ctx.translate(cap.x, cap.y)
   ctx.rotate(cap.angle)
-  ctx.scale(cap.squashX, cap.squashY)
+  ctx.scale(cap.squashX * plotPop, cap.squashY * plotPop)
 
   // Soft box shadow
   ctx.fillStyle = 'rgba(35, 28, 22, 0.22)'
@@ -890,11 +921,17 @@ function drawParticlesAndPopups(ctx, state) {
   }
 }
 
+export function shouldShowDeskPanels(width, height) {
+  return width >= 900 && width >= height * 0.95
+}
+
 export function computeViewportTransform(width, height) {
-  // On narrow portrait screens, zoom snugly around the inner BOX rather than leaving huge margins
-  const isNarrow = width < height * 0.95
-  const refW = isNarrow ? BOX.w + 28 : WORLD_W
-  const refH = isNarrow ? BOX.h + 44 : WORLD_H
+  // On narrow/portrait/small-tablet screens, zoom snugly around the inner BOX so the puzzle is
+  // large, legible, and easy to swipe. On wide desktop screens, leave generous desk margins for
+  // the enlarged Source Chat & Target AI panels and their external warning tags.
+  const showPanels = shouldShowDeskPanels(width, height)
+  const refW = showPanels ? WORLD_W + 210 : BOX.w + 32
+  const refH = showPanels ? WORLD_H : BOX.h + 52
   const scale = Math.min(width / refW, height / refH)
   const offsetX = width / 2 - (WORLD_W / 2) * scale
   const offsetY = height / 2 - (WORLD_H / 2) * scale
@@ -911,13 +948,23 @@ export function screenToWorld(clientX, clientY, rect) {
   }
 }
 
+const SOURCE_LIMIT_WARNINGS = {
+  claude: { badge: 'context window full', cap: '200K / 200K', sub: 'Message limit reached' },
+  chatgpt: { badge: 'LIMIT REACHED', cap: '128K / 128K', sub: 'Chat limit · Start new' },
+  gemini: { badge: 'TOKEN CAP HIT', cap: '100% FULL', sub: 'Window exhausted' },
+  grok: { badge: '429 RATE LIMIT', cap: '100% FULL', sub: 'Try again later' },
+  perplexity: { badge: 'THREAD FULL', cap: 'MAX TURNS', sub: 'Limit reached' },
+}
+
 function drawDeskSidePanels(ctx, state) {
   if (state.isTitle) return
   const fromP = AI_PERSONAS[state.sourcePersona || state.level.from] || AI_PERSONAS.claude
   const toP = AI_PERSONAS[state.target.persona] || AI_PERSONAS.chatgpt
+  const warn = SOURCE_LIMIT_WARNINGS[fromP.id] || SOURCE_LIMIT_WARNINGS.claude
   const scrape = state.scrapeProgress
   const inject = state.injectProgress
   const stage = state.pipelineStage
+  const pulse = 0.5 + 0.5 * Math.sin(state.time * 5.2)
 
   const drawTinyLogo = (id, cx, cy, size, color) => {
     const lp = getLogoPath2D(id)
@@ -932,152 +979,248 @@ function drawDeskSidePanels(ctx, state) {
     ctx.restore()
   }
 
-  // ── LEFT DESK PANEL: SOURCE AI (Live Scraping!) ───────────────────────────
-  const lx = 12
-  const ly = 112
-  const lw = 116
-  const lh = 356
+  const drawPanelFrame = (x, y, w, h, headerBg, headerText, headerColor) => {
+    // Card shadow
+    ctx.fillStyle = 'rgba(35, 28, 22, 0.14)'
+    roundRect(ctx, x + 4, y + 6, w, h, 14)
+    ctx.fill()
 
-  // Shadow & card body
-  ctx.fillStyle = 'rgba(35, 28, 22, 0.14)'
-  roundRect(ctx, lx + 4, ly + 6, lw, lh, 14)
-  ctx.fill()
-  inkedRect(ctx, lx, ly, lw, lh, 14, PALETTE.paper, 2.6)
+    // Clipped interior so header tab sits flush with zero corner bleed!
+    ctx.save()
+    roundRect(ctx, x, y, w, h, 14)
+    ctx.fillStyle = PALETTE.paper
+    ctx.fill()
+    ctx.clip()
 
-  // Colored top tab header strip
-  ctx.save()
-  roundRect(ctx, lx, ly, lw, 30, 12)
-  ctx.fillStyle = fromP.belly
-  ctx.fill()
-  ctx.restore()
-  ctx.strokeStyle = INK
-  ctx.lineWidth = 2
-  ctx.beginPath(); ctx.moveTo(lx, ly + 30); ctx.lineTo(lx + lw, ly + 30); ctx.stroke()
+    ctx.fillStyle = headerBg
+    ctx.fillRect(x, y, w, 26)
+    ctx.strokeStyle = INK
+    ctx.lineWidth = 2
+    ctx.beginPath(); ctx.moveTo(x, y + 26); ctx.lineTo(x + w, y + 26); ctx.stroke()
+    ctx.restore()
 
-  ctx.fillStyle = fromP.trim
-  ctx.font = '900 8.5px ui-monospace, Menlo, monospace'
-  ctx.textAlign = 'center'
-  ctx.fillText('1 · SOURCE CHAT', lx + lw / 2, ly + 18.5)
+    // Crisp outer espresso border drawn cleanly on top
+    roundRect(ctx, x, y, w, h, 14)
+    ctx.lineWidth = 2.6
+    ctx.strokeStyle = INK
+    ctx.stroke()
 
-  // Source AI logo medallion
+    ctx.fillStyle = headerColor
+    ctx.font = '900 8px ui-monospace, Menlo, monospace'
+    ctx.textAlign = 'center'
+    ctx.fillText(headerText, x + w / 2, y + 16.5)
+  }
+
+  const drawExternalTag = (cx, cy, text, bg, fg, borderColor = INK, rot = 0, font = '900 8.8px ui-monospace, Menlo, monospace') => {
+    ctx.save()
+    ctx.translate(cx, cy)
+    ctx.rotate(rot)
+    ctx.font = font
+    const tw = Math.max(66, ctx.measureText(text).width + 20)
+    const th = 22
+    // Crisp drop shadow so tag clearly floats outside the panel box!
+    ctx.fillStyle = 'rgba(35, 28, 22, 0.22)'
+    roundRect(ctx, -tw / 2 + 2.5, -th / 2 + 3.5, tw, th, 999)
+    ctx.fill()
+    inkedRect(ctx, -tw / 2, -th / 2, tw, th, 999, bg, 2.2, borderColor)
+    ctx.fillStyle = fg
+    ctx.textAlign = 'center'
+    ctx.fillText(text, 0, 3.2)
+    ctx.restore()
+  }
+
+  // ── LEFT DESK PANEL: ENLARGED SOURCE AI (External Warning Tags!) ──────────
+  const lx = -84
+  const ly = 114
+  const lw = 198
+  const lh = 492
+
+  drawPanelFrame(lx, ly, lw, lh, fromP.belly, '1 · SOURCE CHAT', fromP.trim)
+
+  // Spacious identity header inside panel
   ctx.fillStyle = PALETTE.paper
   ctx.strokeStyle = fromP.body
-  ctx.lineWidth = 2.4
-  ctx.beginPath(); ctx.arc(lx + lw / 2, ly + 60, 20, 0, Math.PI * 2); ctx.fill(); ctx.stroke()
-  drawTinyLogo(fromP.id, lx + lw / 2, ly + 60, 22, fromP.body)
+  ctx.lineWidth = 2.6
+  ctx.beginPath(); ctx.arc(lx + 34, ly + 56, 20, 0, Math.PI * 2); ctx.fill(); ctx.stroke()
+  drawTinyLogo(fromP.id, lx + 34, ly + 56, 22, fromP.body)
 
+  ctx.textAlign = 'left'
   ctx.fillStyle = INK
-  ctx.font = '900 10.5px system-ui, sans-serif'
-  ctx.fillText(fromP.name, lx + lw / 2, ly + 94)
+  ctx.font = '900 14px system-ui, sans-serif'
+  ctx.fillText(fromP.name, lx + 62, ly + 52)
   ctx.fillStyle = PALETTE.inkFaint
-  ctx.font = '700 8px ui-monospace, Menlo, monospace'
-  ctx.fillText(fromP.domain === 'gemini.google.com' ? 'gemini.google' : fromP.domain, lx + lw / 2, ly + 106)
+  ctx.font = '700 9.5px ui-monospace, Menlo, monospace'
+  ctx.fillText(fromP.domain === 'gemini.google.com' ? 'gemini.google' : fromP.domain, lx + 62, ly + 66)
 
-  // Mini scraped chat transcript window
-  const winX = lx + 10
+  // Context window meter bar (clean inside panel, maxed out at 100%)
+  const barX = lx + 14
+  const barY = ly + 92
+  const barW = lw - 28
+  ctx.textAlign = 'left'
+  ctx.fillStyle = PALETTE.inkSoft
+  ctx.font = '900 8px ui-monospace, Menlo, monospace'
+  ctx.fillText('CTX WINDOW', barX, barY)
+  ctx.textAlign = 'right'
+  ctx.fillStyle = PALETTE.vermilion
+  ctx.fillText(warn.cap, barX + barW, barY)
+
+  inkedRect(ctx, barX, barY + 6, barW, 11, 5.5, PALETTE.manila, 1.8, INK)
+  roundRect(ctx, barX + 2, barY + 8, barW - 4, 7, 3.5)
+  const meterGrad = ctx.createLinearGradient(barX, 0, barX + barW, 0)
+  meterGrad.addColorStop(0, PALETTE.brass)
+  meterGrad.addColorStop(0.5, PALETTE.copper)
+  meterGrad.addColorStop(1, PALETTE.vermilion)
+  ctx.fillStyle = meterGrad
+  ctx.fill()
+
+  // Large, readable mini scraped chat transcript window!
+  const winX = lx + 12
   const winY = ly + 120
-  const winW = lw - 20
-  const winH = 126
-  inkedRect(ctx, winX, winY, winW, winH, 8, PALETTE.manila, 1.8)
+  const winW = lw - 24
+  const winH = 236
+  inkedRect(ctx, winX, winY, winW, winH, 11, PALETTE.manila, 2.1)
 
-  // Simulated message bubbles inside source chat
+  const chipLabels = state.chips.map((c) => c.detail || c.label)
   const bubbles = [
-    { y: 10, w: 68, right: false },
-    { y: 32, w: 78, right: true },
-    { y: 58, w: 62, right: false },
-    { y: 80, w: 74, right: true },
-    { y: 102, w: 54, right: false },
+    { y: 12, w: 128, right: false, who: 'YOU', text: chipLabels[0] || 'ShipList auth' },
+    { y: 54, w: 138, right: true, who: fromP.short.toUpperCase(), text: chipLabels[1] || 'React + PG16' },
+    { y: 96, w: 132, right: false, who: 'YOU', text: chipLabels[2] || ':5432 / 401' },
+    { y: 138, w: 140, right: true, who: fromP.short.toUpperCase(), text: 'Tried Docker, CORS' },
+    { y: 180, w: 118, right: false, who: 'YOU', text: 'Continue fixing…' },
   ]
   bubbles.forEach((b, i) => {
-    const bx = b.right ? winX + winW - 8 - b.w : winX + 8
+    const bx = b.right ? winX + winW - 9 - b.w : winX + 9
     const scanned = scrape >= (i + 1) / bubbles.length
-    inkedRect(ctx, bx, winY + b.y, b.w, 13, 4, scanned ? PALETTE.brassSoft : '#E5D8C2', scanned ? 1.5 : 0.8, scanned ? fromP.body : 'rgba(35,28,22,0.18)')
+    inkedRect(
+      ctx,
+      bx,
+      winY + b.y,
+      b.w,
+      32,
+      7,
+      scanned ? (b.right ? PALETTE.brassSoft : PALETTE.paper) : '#E5D8C2',
+      scanned ? 1.7 : 1.0,
+      scanned ? fromP.body : 'rgba(35,28,22,0.2)'
+    )
+    ctx.textAlign = 'left'
+    ctx.fillStyle = b.right ? fromP.trim : PALETTE.inkFaint
+    ctx.font = '900 7px ui-monospace, Menlo, monospace'
+    ctx.fillText(b.who, bx + 8, winY + b.y + 11.5)
+    ctx.fillStyle = scanned ? INK : PALETTE.inkSoft
+    ctx.font = '800 8.8px ui-monospace, Menlo, monospace'
+    ctx.fillText(b.text.slice(0, 18), bx + 8, winY + b.y + 24)
   })
 
   // Animated vertical laser scan beam sweeping during scraping!
   if (scrape < 1) {
-    const beamY = winY + 6 + scrape * (winH - 12)
-    const beamGrad = ctx.createLinearGradient(0, beamY - 12, 0, beamY + 12)
+    const beamY = winY + 8 + scrape * (winH - 16)
+    const beamGrad = ctx.createLinearGradient(0, beamY - 16, 0, beamY + 16)
     beamGrad.addColorStop(0, 'rgba(216, 144, 36, 0)')
     beamGrad.addColorStop(0.5, 'rgba(216, 144, 36, 0.72)')
     beamGrad.addColorStop(1, 'rgba(216, 144, 36, 0)')
     ctx.fillStyle = beamGrad
-    ctx.fillRect(winX + 2, beamY - 12, winW - 4, 24)
+    ctx.fillRect(winX + 2, beamY - 16, winW - 4, 32)
     ctx.strokeStyle = PALETTE.vermilion
-    ctx.lineWidth = 2
-    ctx.beginPath(); ctx.moveTo(winX + 3, beamY); ctx.lineTo(winX + winW - 3, beamY); ctx.stroke()
+    ctx.lineWidth = 2.4
+    ctx.beginPath(); ctx.moveTo(winX + 4, beamY); ctx.lineTo(winX + winW - 4, beamY); ctx.stroke()
   }
 
-  // Status badge on left panel
+  // Status badge inside left panel
   const scrapedDone = scrape >= 1
-  inkedRect(ctx, lx + 10, ly + 258, lw - 20, 22, 8, scrapedDone ? PALETTE.oliveSoft : PALETTE.brassSoft, 2, scrapedDone ? PALETTE.olive : PALETTE.bronze)
+  inkedRect(
+    ctx,
+    lx + 12,
+    ly + 370,
+    lw - 24,
+    28,
+    9,
+    scrapedDone ? PALETTE.oliveSoft : PALETTE.brassSoft,
+    2.2,
+    scrapedDone ? PALETTE.olive : PALETTE.bronze
+  )
   ctx.fillStyle = scrapedDone ? PALETTE.olive : PALETTE.bronze
-  ctx.font = '900 8px ui-monospace, Menlo, monospace'
-  ctx.fillText(scrapedDone ? '✓ SAVED con_01' : 'SCRAPING…', lx + lw / 2, ly + 272)
+  ctx.font = '900 9.5px ui-monospace, Menlo, monospace'
+  ctx.textAlign = 'center'
+  ctx.fillText(scrapedDone ? '✓ SAVED con_01' : 'SCRAPING CHAT…', lx + lw / 2, ly + 388)
 
   // Live checklist of the 3 context chips scraped from this chat
   state.chips.forEach((c, idx) => {
-    const cy = ly + 292 + idx * 19
-    inkedRect(ctx, lx + 10, cy, lw - 20, 15, 5, c.collected ? c.fill : PALETTE.manila, 1.4)
+    const cy = ly + 408 + idx * 24
+    inkedRect(ctx, lx + 12, cy, lw - 24, 20, 6, c.collected ? c.fill : PALETTE.manila, 1.6)
     ctx.fillStyle = c.collected ? INK : PALETTE.inkFaint
-    ctx.font = '800 7.5px ui-monospace, Menlo, monospace'
+    ctx.font = '800 8.8px ui-monospace, Menlo, monospace'
     ctx.textAlign = 'left'
-    ctx.fillText(c.collected ? `✓ ${c.label}` : `○ ${c.label}`, lx + 16, cy + 10.5)
+    const rowTxt = c.collected ? `✓ ${c.label}: ${c.detail}` : `○ ${c.label}: ${c.detail}`
+    ctx.fillText(rowTxt.slice(0, 22), lx + 20, cy + 13)
   })
   ctx.textAlign = 'center'
 
-  // ── RIGHT DESK PANEL: TARGET AI (Live Injecting!) ─────────────────────────
-  const rx = WORLD_W - 128
-  const ry = 112
-  const rw = 116
-  const rh = 356
+  // ── EXTERNAL WARNING TAGS FLOATING OUTSIDE THE SOURCE CHAT BOX! ───────────
+  const warnBg = pulse > 0.5 ? PALETTE.vermilion : PALETTE.vermilionBright
+  // 1) Top warning banner floating above the panel box
+  drawExternalTag(lx + lw / 2, ly - 24, `! ${warn.badge}`, warnBg, PALETTE.paper, INK, -0.025, '900 10px ui-monospace, Menlo, monospace')
+  // 2) Secondary status sticker floating near bottom outside the panel box
+  drawExternalTag(lx + lw / 2, ly + lh + 24, `${warn.sub} · Transfer →`, PALETTE.blush, PALETTE.vermilionDeep, PALETTE.vermilion, 0.015, '900 8.2px ui-monospace, Menlo, monospace')
 
-  ctx.fillStyle = 'rgba(35, 28, 22, 0.14)'
-  roundRect(ctx, rx + 4, ry + 6, rw, rh, 14)
-  ctx.fill()
-  inkedRect(ctx, rx, ry, rw, rh, 14, PALETTE.paper, 2.6)
+  // ── RIGHT DESK PANEL: ENLARGED TARGET AI (Matching External Readiness Tag!) ─
+  const rx = WORLD_W - 114
+  const ry = 114
+  const rw = 198
+  const rh = 492
+  const isDone = stage === 'done'
+  const isInj = stage === 'inject'
 
-  ctx.save()
-  roundRect(ctx, rx, ry, rw, 30, 12)
-  ctx.fillStyle = toP.belly
-  ctx.fill()
-  ctx.restore()
-  ctx.strokeStyle = INK
-  ctx.lineWidth = 2
-  ctx.beginPath(); ctx.moveTo(rx, ry + 30); ctx.lineTo(rx + rw, ry + 30); ctx.stroke()
+  drawPanelFrame(rx, ry, rw, rh, toP.belly, '3 · TARGET AI', toP.trim)
 
-  ctx.fillStyle = toP.trim
-  ctx.font = '900 8.5px ui-monospace, Menlo, monospace'
-  ctx.fillText('3 · TARGET AI', rx + rw / 2, ry + 18.5)
-
-  // Target AI logo medallion
+  // Spacious identity header
   ctx.fillStyle = PALETTE.paper
   ctx.strokeStyle = toP.body
-  ctx.lineWidth = stage === 'inject' || stage === 'done' ? 3.4 : 2.4
-  ctx.beginPath(); ctx.arc(rx + rw / 2, ry + 60, 20, 0, Math.PI * 2); ctx.fill(); ctx.stroke()
-  drawTinyLogo(toP.id, rx + rw / 2, ry + 60, 22, toP.body)
+  ctx.lineWidth = isInj || isDone ? 3.4 : 2.6
+  ctx.beginPath(); ctx.arc(rx + 34, ry + 56, 20, 0, Math.PI * 2); ctx.fill(); ctx.stroke()
+  drawTinyLogo(toP.id, rx + 34, ry + 56, 22, toP.body)
 
+  ctx.textAlign = 'left'
   ctx.fillStyle = INK
-  ctx.font = '900 10.5px system-ui, sans-serif'
-  ctx.fillText(toP.name, rx + rw / 2, ry + 94)
+  ctx.font = '900 14px system-ui, sans-serif'
+  ctx.fillText(toP.name, rx + 62, ry + 52)
   ctx.fillStyle = PALETTE.inkFaint
-  ctx.font = '700 8px ui-monospace, Menlo, monospace'
-  ctx.fillText(toP.domain === 'gemini.google.com' ? 'gemini.google' : toP.domain, rx + rw / 2, ry + 106)
+  ctx.font = '700 9.5px ui-monospace, Menlo, monospace'
+  ctx.fillText(toP.domain === 'gemini.google.com' ? 'gemini.google' : toP.domain, rx + 62, ry + 66)
+
+  // Fresh context meter bar (0% → 18% on inject!)
+  const rBarX = rx + 14
+  const rBarY = ry + 92
+  const rBarW = rw - 28
+  const usedPct = Math.round(inject * 18)
+  ctx.textAlign = 'left'
+  ctx.fillStyle = PALETTE.inkSoft
+  ctx.font = '900 8px ui-monospace, Menlo, monospace'
+  ctx.fillText('CTX WINDOW', rBarX, rBarY)
+  ctx.textAlign = 'right'
+  ctx.fillStyle = PALETTE.olive
+  ctx.fillText(`${usedPct}% USED`, rBarX + rBarW, rBarY)
+
+  inkedRect(ctx, rBarX, rBarY + 6, rBarW, 11, 5.5, PALETTE.manila, 1.8, INK)
+  if (usedPct > 0) {
+    roundRect(ctx, rBarX + 2, rBarY + 8, Math.max(10, (rBarW - 4) * (usedPct / 100)), 7, 3.5)
+    ctx.fillStyle = PALETTE.oliveBright
+    ctx.fill()
+  }
 
   // Target chat prompt box / con_01.md file-attachment dropzone!
-  const dropX = rx + 10
+  const dropX = rx + 12
   const dropY = ry + 120
-  const dropW = rw - 20
-  const dropH = 126
+  const dropW = rw - 24
+  const dropH = 236
   const attached = inject >= 0.45
-  inkedRect(ctx, dropX, dropY, dropW, dropH, 8, attached ? toP.belly : PALETTE.manila, 1.8)
+  inkedRect(ctx, dropX, dropY, dropW, dropH, 11, attached ? toP.belly : PALETTE.manila, 2.1)
 
   // Attachment card slot
   ctx.save()
   ctx.strokeStyle = attached ? toP.body : PALETTE.inkFaint
-  ctx.lineWidth = 1.8
-  if (!attached) ctx.setLineDash([5, 4])
-  roundRect(ctx, dropX + 7, dropY + 10, dropW - 14, 42, 7)
+  ctx.lineWidth = 2.2
+  if (!attached) ctx.setLineDash([6, 5])
+  roundRect(ctx, dropX + 10, dropY + 14, dropW - 20, 68, 9)
   if (attached) {
     ctx.fillStyle = PALETTE.paper
     ctx.fill()
@@ -1086,52 +1229,79 @@ function drawDeskSidePanels(ctx, state) {
   ctx.setLineDash([])
   ctx.restore()
 
+  ctx.textAlign = 'center'
   ctx.fillStyle = attached ? toP.trim : PALETTE.inkFaint
-  ctx.font = '900 8px ui-monospace, Menlo, monospace'
-  ctx.fillText(attached ? '📄 con_01.md' : 'DROP con_01', rx + rw / 2, dropY + 29)
-  ctx.font = '700 7px ui-monospace, Menlo, monospace'
-  ctx.fillText(attached ? 'ATTACHED!' : 'WAITING…', rx + rw / 2, dropY + 42)
+  ctx.font = '900 10.5px ui-monospace, Menlo, monospace'
+  ctx.fillText(attached ? 'con_01.md' : 'DROP con_01.md', rx + rw / 2, dropY + 42)
+  ctx.font = '800 8.5px ui-monospace, Menlo, monospace'
+  ctx.fillText(attached ? 'ATTACHED!' : 'WAITING FOR DROP…', rx + rw / 2, dropY + 60)
 
-  // Restored AI response preview bars inside target chat
-  const replyBars = [
-    { y: 66, w: 72 },
-    { y: 84, w: 60 },
-    { y: 102, w: 78 },
+  // Restored AI response preview cards inside target chat
+  const replyLines = [
+    { y: 100, text: 'Context restored' },
+    { y: 142, text: chipLabels[0] || 'ShipList auth' },
+    { y: 184, text: 'Ready to continue…' },
   ]
-  replyBars.forEach((rb, i) => {
-    const lit = inject >= 0.6 + i * 0.14
-    inkedRect(ctx, dropX + 8, dropY + rb.y, rb.w, 11, 4, lit ? PALETTE.oliveBright : '#E5D8C2', lit ? 1.2 : 0.6, lit ? INK : 'rgba(35,28,22,0.16)')
+  replyLines.forEach((rb, i) => {
+    const lit = inject >= 0.58 + i * 0.14
+    inkedRect(
+      ctx,
+      dropX + 10,
+      dropY + rb.y,
+      dropW - 20,
+      30,
+      7,
+      lit ? PALETTE.oliveSoft : '#E5D8C2',
+      lit ? 1.7 : 1.0,
+      lit ? PALETTE.olive : 'rgba(35,28,22,0.16)'
+    )
+    ctx.fillStyle = lit ? PALETTE.olive : PALETTE.inkFaint
+    ctx.font = '800 8.8px ui-monospace, Menlo, monospace'
+    ctx.textAlign = 'left'
+    ctx.fillText(lit ? `✓ ${rb.text.slice(0, 19)}` : rb.text.slice(0, 19), dropX + 18, dropY + rb.y + 18.5)
   })
+  ctx.textAlign = 'center'
 
   // Status badge on right panel
-  const isDone = stage === 'done'
-  const isInj = stage === 'inject'
   inkedRect(
     ctx,
-    rx + 10,
-    ry + 258,
-    rw - 20,
-    22,
-    8,
+    rx + 12,
+    ry + 370,
+    rw - 24,
+    28,
+    9,
     isDone ? PALETTE.oliveSoft : isInj ? PALETTE.brassLight : PALETTE.manila,
-    2,
-    isDone ? PALETTE.olive : isInj ? INK : PALETTE.ruleStrong || PALETTE.inkFaint
+    2.2,
+    isDone ? PALETTE.olive : isInj ? INK : PALETTE.inkFaint
   )
   ctx.fillStyle = isDone ? PALETTE.olive : isInj ? INK : PALETTE.inkSoft
-  ctx.font = '900 8px ui-monospace, Menlo, monospace'
-  ctx.fillText(isDone ? '✓ 200 OK LIVE' : isInj ? 'INJECTING…' : 'READY FOR con_01', rx + rw / 2, ry + 272)
+  ctx.font = '900 9.5px ui-monospace, Menlo, monospace'
+  ctx.fillText(isDone ? '✓ 200 OK LIVE' : isInj ? 'INJECTING…' : 'READY FOR con_01', rx + rw / 2, ry + 388)
 
   // Mirrored received chips checklist
   state.chips.forEach((c, idx) => {
-    const cy = ry + 292 + idx * 19
+    const cy = ry + 408 + idx * 24
     const showIn = c.collected && isDone
-    inkedRect(ctx, rx + 10, cy, rw - 20, 15, 5, showIn ? PALETTE.oliveSoft : c.collected ? PALETTE.brassSoft : PALETTE.manila, 1.4)
+    inkedRect(ctx, rx + 12, cy, rw - 24, 20, 6, showIn ? PALETTE.oliveSoft : c.collected ? PALETTE.brassSoft : PALETTE.manila, 1.6)
     ctx.fillStyle = showIn ? PALETTE.olive : c.collected ? PALETTE.bronze : PALETTE.inkFaint
-    ctx.font = '800 7.5px ui-monospace, Menlo, monospace'
+    ctx.font = '800 8.8px ui-monospace, Menlo, monospace'
     ctx.textAlign = 'left'
-    ctx.fillText(showIn ? `✓ ${c.label}` : c.collected ? `→ ${c.label}` : `○ ${c.label}`, rx + 16, cy + 10.5)
+    const rowTxt = showIn ? `✓ ${c.label}: ${c.detail}` : c.collected ? `→ ${c.label}: ${c.detail}` : `○ ${c.label}: ${c.detail}`
+    ctx.fillText(rowTxt.slice(0, 22), rx + 20, cy + 13)
   })
   ctx.textAlign = 'center'
+
+  // External readiness sticker floating above the Target AI panel!
+  drawExternalTag(
+    rx + rw / 2,
+    ry - 24,
+    isDone ? '✓ CONTEXT LOADED' : isInj ? 'INJECTING con_01' : 'FRESH WINDOW',
+    isDone ? PALETTE.olive : isInj ? PALETTE.brassLight : PALETTE.oliveSoft,
+    isDone ? PALETTE.paper : isInj ? INK : PALETTE.olive,
+    INK,
+    0.025,
+    '900 9.5px ui-monospace, Menlo, monospace'
+  )
 }
 
 function drawTransferFlights(ctx, state) {
@@ -1169,7 +1339,7 @@ function drawScrapperRoute(ctx, state) {
   if (state.mode !== 'scrap' || state.phase === 'win') return
   const sc = state.scrapper
   const pts = [
-    { x: 70, y: 260 },
+    { x: 15, y: 290 },
     { x: sc.capsuleOriginX, y: sc.capsuleOriginY - 40 },
   ]
   for (const id of sc.chipOrder) {
@@ -1367,19 +1537,83 @@ function drawScrapper(ctx, state) {
   ctx.restore()
 }
 
+function drawIntroPlots(ctx, state) {
+  if (state.phase !== 'intro_plot' || !state.introPlots?.length) return
+  const srcP = AI_PERSONAS[state.sourcePersona || state.level.from] || AI_PERSONAS.claude
+  const logoPath = getLogoPath2D(srcP.id)
+
+  for (const pl of state.introPlots) {
+    if (pl.landed) continue
+    const elapsed = state.introTimer - pl.delay
+    if (elapsed <= 0) continue
+    const p = Math.min(1, elapsed / pl.dur)
+    const ease = 1 - Math.pow(1 - p, 3)
+    const midX = (pl.fromX + pl.toX) * 0.5
+    const midY = Math.min(pl.fromY, pl.toY) - (pl.kind === 'capsule' ? 92 : 64)
+    const omt = 1 - ease
+    const cx = omt * omt * pl.fromX + 2 * omt * ease * midX + ease * ease * pl.toX
+    const cy = omt * omt * pl.fromY + 2 * omt * ease * midY + ease * ease * pl.toY
+
+    ctx.save()
+    // Subtle golden arc guiding the eye from Source Chat straight to its slot!
+    ctx.strokeStyle = 'rgba(216, 144, 36, 0.5)'
+    ctx.lineWidth = 2.6
+    ctx.setLineDash([6, 6])
+    ctx.beginPath()
+    ctx.moveTo(pl.fromX, pl.fromY)
+    ctx.quadraticCurveTo(midX, midY, cx, cy)
+    ctx.stroke()
+    ctx.setLineDash([])
+
+    ctx.translate(cx, cy)
+    const sc = 0.78 + Math.sin(p * Math.PI) * 0.34
+    ctx.scale(sc, sc)
+
+    if (pl.kind === 'capsule') {
+      // Flying Source AI logo ball!
+      ctx.fillStyle = srcP.body
+      ctx.strokeStyle = INK
+      ctx.lineWidth = 2.8
+      ctx.beginPath(); ctx.arc(0, 0, 20, 0, Math.PI * 2); ctx.fill(); ctx.stroke()
+      ctx.fillStyle = srcP.belly
+      ctx.beginPath(); ctx.arc(0, 0, 15.5, 0, Math.PI * 2); ctx.fill()
+      if (logoPath) {
+        ctx.save()
+        const ls = 21 / 24
+        ctx.scale(ls, ls)
+        ctx.translate(-12, -12)
+        ctx.fillStyle = srcP.body
+        ctx.fill(logoPath)
+        ctx.restore()
+      }
+    } else {
+      ctx.font = '900 8.5px ui-monospace, Menlo, monospace'
+      const w = Math.max(46, ctx.measureText(pl.label).width + 14)
+      inkedRect(ctx, -w / 2, -11, w, 22, 999, pl.color, 2.2)
+      ctx.fillStyle = INK
+      ctx.textAlign = 'center'
+      ctx.fillText(pl.label, 0, 3)
+    }
+    ctx.restore()
+  }
+}
+
 export function renderPuzzleGame(ctx, width, height, state) {
-  // Fill entire viewport with warm desk tone so letterboxing is seamless
+  // Fill entire viewport with warm desk tone so letterboxing is seamless on ultra-wide screens
   ctx.fillStyle = PALETTE.desk
   ctx.fillRect(0, 0, width, height)
 
   const { scale, offsetX, offsetY } = computeViewportTransform(width, height)
+  const showPanels = shouldShowDeskPanels(width, height)
 
   ctx.save()
   ctx.translate(offsetX + state.shakeX * scale, offsetY + state.shakeY * scale)
   ctx.scale(scale, scale)
 
   drawDeskAndBox(ctx, state)
-  drawDeskSidePanels(ctx, state)
+  if (showPanels) {
+    drawDeskSidePanels(ctx, state)
+  }
   drawScrapperRoute(ctx, state)
   drawHookRings(ctx, state)
   drawAirCushions(ctx, state)
@@ -1389,12 +1623,15 @@ export function renderPuzzleGame(ctx, width, height, state) {
   drawChips(ctx, state)
   drawTargetAI(ctx, state)
   drawCapsule(ctx, state)
+  drawIntroPlots(ctx, state)
   drawScrapper(ctx, state)
   drawBubbles(ctx, state)
   drawBugs(ctx, state)
   drawHintLines(ctx, state)
   drawParticlesAndPopups(ctx, state)
-  drawTransferFlights(ctx, state)
+  if (showPanels) {
+    drawTransferFlights(ctx, state)
+  }
   drawSwipeTrail(ctx, state)
 
   ctx.restore()

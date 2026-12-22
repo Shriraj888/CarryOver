@@ -16,7 +16,7 @@ import {
   skipScrapper,
   stepPuzzle,
 } from './game/puzzleEngine.js'
-import { renderPuzzleGame, screenToWorld } from './game/puzzleRenderer.js'
+import { computeViewportTransform, renderPuzzleGame, screenToWorld } from './game/puzzleRenderer.js'
 import {
   countTotalStars,
   loadProgress,
@@ -24,6 +24,20 @@ import {
   recordScrapComplete,
   saveProgress,
 } from './game/storage.js'
+
+function computeRopeDockWorldPos(level) {
+  const ropes = level?.ropes || []
+  if (!ropes.length) return { x: 768, y: 138 }
+  const xs = ropes.map((r) => r.ax)
+  const hookXs = (level?.hooks || []).filter((h) => h.y < 280).map((h) => h.x)
+  const maxAnchorX = Math.max(...xs, ...hookXs)
+  const minAnchorX = Math.min(...xs)
+  // Place right beside the rope cluster inside the open kraft box area
+  if (maxAnchorX <= 760) {
+    return { x: Math.min(936, maxAnchorX + 96), y: 132 }
+  }
+  return { x: Math.max(170, minAnchorX - 238), y: 132 }
+}
 
 function snapshotHud(s) {
   return {
@@ -68,6 +82,10 @@ export default function App() {
   const [mode, setMode] = useState('traditional')
   const [scrapSpeed, setScrapSpeed] = useState(1)
   const [muted, setMuted] = useState(sound.muted)
+  const [viewport, setViewport] = useState(() => ({
+    w: typeof window !== 'undefined' ? window.innerWidth : 1280,
+    h: typeof window !== 'undefined' ? window.innerHeight : 720,
+  }))
   const [progress, setProgress] = useState(() => progressRef.current)
   const [hud, setHud] = useState(() => snapshotHud(createPuzzleState(TITLE_LEVEL, { isTitle: true })))
 
@@ -99,7 +117,7 @@ export default function App() {
     setHud(snapshotHud(st))
   }
 
-  const startLevelPlay = (idx, targetId, playMode, sourceId) => {
+  const startLevelPlay = (idx, targetId, playMode, sourceId, { withIntro = true } = {}) => {
     const safeIdx = Math.max(0, Math.min(LEVELS.length - 1, idx))
     const chosenSource = sourceId || sourceIdRef.current || LEVELS[safeIdx].from
     const chosen = targetId || targetIdRef.current || LEVELS[safeIdx].to
@@ -121,6 +139,7 @@ export default function App() {
       sourcePersona: chosenSource,
       targetPersona: chosen,
       mode: nextMode,
+      playIntro: withIntro,
     })
     setScrapperSpeed(st, scrapSpeedRef.current)
     stateRef.current = st
@@ -153,6 +172,7 @@ export default function App() {
       canvas.width = Math.max(1, Math.floor(window.innerWidth * dpr))
       canvas.height = Math.max(1, Math.floor(window.innerHeight * dpr))
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
+      setViewport({ w: window.innerWidth, h: window.innerHeight })
     }
     resize()
     window.addEventListener('resize', resize)
@@ -187,9 +207,7 @@ export default function App() {
         setHud(snapshotHud(st))
       } else if ((e.code === 'Space' || e.code === 'Enter') && st.phase === 'win') {
         e.preventDefault()
-        if (modeRef.current === 'traditional') {
-          openTargetPicker(levelIdxRef.current, targetIdRef.current, 'scrap', sourceIdRef.current)
-        } else if (levelIdxRef.current < LEVELS.length - 1) {
+        if (levelIdxRef.current < LEVELS.length - 1) {
           openTargetPicker(levelIdxRef.current + 1, undefined, 'traditional')
         } else {
           openLevels()
@@ -415,15 +433,22 @@ export default function App() {
     }
   }
 
-  const handleSelectModePreview = (nextMode) => {
-    sound.click(nextMode === 'scrap' ? 1.12 : 0.98)
-    openTargetPicker(levelIdxRef.current, targetIdRef.current, nextMode, sourceIdRef.current)
-  }
-
   const currentLevel = LEVELS[levelIdx]
   const currentManualStats = progress.manualBest?.[currentLevel.id] || null
   const totalStars = countTotalStars(progress, LEVELS.length)
   const maxStars = LEVELS.length * 3
+
+  // Project the Approach buttons right beside the rope in screen pixels (clamped safely on screen).
+  // On compact tablets/phones, ropeBtnPos is null so the dock locks neatly at the bottom center.
+  const ropeWorld = computeRopeDockWorldPos(currentLevel)
+  const vpTx = computeViewportTransform(viewport.w, viewport.h)
+  const ropeBtnPos =
+    viewport.w >= 900 && viewport.h >= 520
+      ? {
+          x: Math.round(Math.max(12, Math.min(viewport.w - 162, ropeWorld.x * vpTx.scale + vpTx.offsetX))),
+          y: Math.round(Math.max(66, Math.min(viewport.h - 150, ropeWorld.y * vpTx.scale + vpTx.offsetY))),
+        }
+      : null
 
   return (
     <div className="cut-root">
@@ -468,9 +493,6 @@ export default function App() {
           totalLevels={LEVELS.length}
           sourceId={selectedSource}
           selectedId={selectedTarget}
-          mode={mode}
-          manualStats={currentManualStats}
-          onSelectMode={handleSelectModePreview}
           onSelectSource={handlePickSourceLive}
           onSelect={handlePickTargetLive}
           onStart={() => {
@@ -488,6 +510,7 @@ export default function App() {
           sourceId={selectedSource}
           targetId={selectedTarget}
           mode={mode}
+          ropeBtnPos={ropeBtnPos}
           totalLevels={LEVELS.length}
           muted={muted}
           scrapSpeed={scrapSpeed}
@@ -495,8 +518,8 @@ export default function App() {
           onToggleScrapSpeed={handleToggleScrapSpeed}
           onSkipScrapper={handleSkipScrapper}
           onSwitchMode={(nextMode) => {
-            sound.click(1.06)
-            openTargetPicker(levelIdx, selectedTarget, nextMode, selectedSource)
+            sound.click(nextMode === 'scrap' ? 1.12 : 1.0)
+            startLevelPlay(levelIdx, selectedTarget, nextMode, selectedSource, { withIntro: false })
           }}
           onRestart={() => {
             sound.click(0.95)
@@ -529,13 +552,13 @@ export default function App() {
             sound.click(1.0)
             startLevelPlay(levelIdx, selectedTarget, mode, selectedSource)
           }}
-          onPreviewScrap={() => {
+          onTryScrap={() => {
             sound.click(1.12)
-            openTargetPicker(levelIdx, selectedTarget, 'scrap', selectedSource)
+            startLevelPlay(levelIdx, selectedTarget, 'scrap', selectedSource, { withIntro: false })
           }}
-          onReplayManual={() => {
+          onTryTraditional={() => {
             sound.click(1.02)
-            openTargetPicker(levelIdx, selectedTarget, 'traditional', selectedSource)
+            startLevelPlay(levelIdx, selectedTarget, 'traditional', selectedSource, { withIntro: false })
           }}
           onNext={() => {
             sound.click(1.12)

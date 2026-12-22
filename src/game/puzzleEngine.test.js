@@ -157,4 +157,31 @@ describe('Part 2: Scrap-Based Transfer (automated Scrapper across all levels)', 
     expect(s.injectProgress).toBe(1)
     expect(s.scrapper.stage).toBe('done')
   })
+
+  it('runs intro_scrape -> intro_plot -> play sequence before gameplay starts', () => {
+    const s = createPuzzleState(LEVELS[0], {
+      mode: 'traditional',
+      sourcePersona: 'claude',
+      targetPersona: 'chatgpt',
+      playIntro: true,
+    })
+    expect(s.phase).toBe('intro_scrape')
+    expect(s.capsulePlotVisible).toBe(false)
+    expect(s.chips.every((c) => !c.plotVisible)).toBe(true)
+
+    // Manual cuts are ignored during scrape/plot intro
+    expect(cutAtSegment(s, 560, 180, 720, 180)).toEqual([])
+
+    // Complete scrape sweep -> enters plotting phase
+    runFrames(s, 50)
+    expect(s.phase).toBe('intro_plot')
+    expect(s.scrapeProgress).toBe(1)
+
+    // Complete plotting phase -> all pieces visible & gameplay begins
+    runFrames(s, 60)
+    expect(s.phase).toBe('play')
+    expect(s.capsulePlotVisible).toBe(true)
+    expect(s.ropeReveal).toBe(1)
+    expect(s.chips.every((c) => c.plotVisible)).toBe(true)
+  })
 })

@@ -25,7 +25,7 @@ npm run dev
 | **Pinned session ropes & auto-hooks** | Conversations tangled inside rate-limited threads | Swipe cleanly and chain swings through brass rings |
 | **3 Context Chips per stage** | Key facts (`GOAL`, `STACK`, `BUG`, `SCHEMA`, `DECIDE`, `TRIED`, `NEXT`) buried in history | Collect them along the swing, puff, bubble, or bounce arc |
 | **Air bellows, bubbles & spring pads** | Workarounds required to carry context forward | Puff sideways, float past blockers, and pop at the right moment |
-| **`429` spikes, `CONTEXT FULL` shredder & Glitch Bugs** | Rate limits, truncation, and corrupted context | Cut infested ropes early and steer clear of hazards |
+| **`429` spikes, `context window full` shredder & Glitch Bugs** | Rate limits, truncation, and corrupted context | Cut infested ropes early and steer clear of hazards |
 | **Level 8 finale receipt** | Deciding how much context to transfer | Compare **Full Markdown (`context.md`)** (full transcript) vs **2-Pass Briefing** (summary only) |
 
 > Cutting ropes, popping bubbles, puffing bellows, and collecting chips are **game mechanics**. `context` reflects what Cross Context actually does: capture a conversation as a local snapshot (`context`) and transfer it to another AI as **Full Markdown `.md`** (includes full transcript) or an optional **2-Pass AI Briefing** (summary only, no full transcript).
