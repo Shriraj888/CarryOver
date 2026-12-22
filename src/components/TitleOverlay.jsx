@@ -9,7 +9,7 @@ export default function TitleOverlay({ totalStars = 0, maxStars = 24, onPlay, on
           CARRYOVER · CUT THE CONTEXT
         </div>
         <h1 className="ct-logo">CarryOver</h1>
-        <p className="ct-sub">Snip session ropes &amp; swing context into the next AI chat.</p>
+        <p className="ct-sub">Part 1: Cut ropes manually · Part 2: Scrapper collects &amp; injects.</p>
       </div>
 
       <div className="ct-title-bottom">

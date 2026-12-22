@@ -659,6 +659,9 @@ function drawCapsule(ctx, state) {
   if (cap.broken) return
   if (state.phase === 'win') return
 
+  const srcP = AI_PERSONAS[state.sourcePersona || state.level.from] || AI_PERSONAS.claude
+  const logoPath = getLogoPath2D(srcP.id)
+
   ctx.save()
   ctx.translate(cap.x, cap.y)
   ctx.rotate(cap.angle)
@@ -666,40 +669,57 @@ function drawCapsule(ctx, state) {
 
   // Soft box shadow
   ctx.fillStyle = 'rgba(35, 28, 22, 0.22)'
-  ctx.beginPath(); ctx.arc(5, 7, cap.r, 0, Math.PI * 2); ctx.fill()
+  ctx.beginPath(); ctx.arc(5, 7, cap.r + 2, 0, Math.PI * 2); ctx.fill()
 
-  // Glossy golden context context parcel!
-  const grad = ctx.createRadialGradient(-8, -9, 3, 0, 0, cap.r + 2)
-  grad.addColorStop(0, '#FFF1C2')
-  grad.addColorStop(0.5, PALETTE.brassLight)
-  grad.addColorStop(1, PALETTE.brass)
-  ctx.fillStyle = grad
+  // Outer vibrant ring in the selected FROM AI platform's brand color
+  ctx.fillStyle = srcP.body
   ctx.strokeStyle = INK
   ctx.lineWidth = 3.2
-  ctx.beginPath(); ctx.arc(0, 0, cap.r, 0, Math.PI * 2); ctx.fill(); ctx.stroke()
+  ctx.beginPath(); ctx.arc(0, 0, cap.r + 2, 0, Math.PI * 2); ctx.fill(); ctx.stroke()
 
-  // Vermilion ribbon cross-tie (evokes classic wrapped candy + courier parcel!)
-  ctx.fillStyle = PALETTE.vermilion
-  ctx.fillRect(-cap.r + 2, -4, cap.r * 2 - 4, 8)
-  ctx.fillRect(-4, -cap.r + 2, 8, cap.r * 2 - 4)
-  ctx.strokeStyle = INK
-  ctx.lineWidth = 2
-  ctx.beginPath(); ctx.arc(0, 0, cap.r, 0, Math.PI * 2); ctx.stroke()
+  // Glossy light medallion center so the official AI logo reads crystal-clear
+  const innerR = cap.r - 3.5
+  const grad = ctx.createRadialGradient(-6, -7, 2, 0, 0, innerR + 1)
+  grad.addColorStop(0, PALETTE.paper)
+  grad.addColorStop(0.75, srcP.belly)
+  grad.addColorStop(1, srcP.belly)
+  ctx.fillStyle = grad
+  ctx.strokeStyle = srcP.trim
+  ctx.lineWidth = 1.6
+  ctx.beginPath(); ctx.arc(0, 0, innerR, 0, Math.PI * 2); ctx.fill(); ctx.stroke()
 
-  // Center stamped context badge
-  inkedRect(ctx, -18, -9, 36, 18, 6, PALETTE.paper, 2)
-  ctx.fillStyle = INK
-  ctx.font = '900 8.5px ui-monospace, Menlo, monospace'
-  ctx.textAlign = 'center'
-  ctx.fillText('context', 0, 3)
+  // Exact official FROM AI platform logo inside the ball!
+  if (logoPath) {
+    const logoSize = srcP.id === 'gemini' ? 30 : srcP.id === 'claude' ? 28 : 26
+    const s = logoSize / 24
+    ctx.save()
+    ctx.translate(0, -1)
+    ctx.scale(s, s)
+    ctx.translate(-12, -12)
+    ctx.fillStyle = srcP.body
+    ctx.fill(logoPath)
+    ctx.restore()
+  } else {
+    ctx.fillStyle = srcP.body
+    ctx.font = '900 13px system-ui, sans-serif'
+    ctx.textAlign = 'center'
+    ctx.fillText(srcP.short, 0, 5)
+  }
 
-  // Specular candy gloss arc
+  // Specular candy-ball gloss arc
   ctx.strokeStyle = 'rgba(255, 255, 255, 0.72)'
-  ctx.lineWidth = 3.5
+  ctx.lineWidth = 3
   ctx.lineCap = 'round'
   ctx.beginPath()
-  ctx.arc(-5, -6, cap.r - 8, Math.PI * 1.05, Math.PI * 1.48)
+  ctx.arc(-4, -5, cap.r - 6, Math.PI * 1.06, Math.PI * 1.46)
   ctx.stroke()
+
+  // Tiny stamped context pill along the bottom edge
+  inkedRect(ctx, -17, cap.r - 7, 34, 13, 5, PALETTE.paper, 1.8)
+  ctx.fillStyle = INK
+  ctx.font = '900 6.8px ui-monospace, Menlo, monospace'
+  ctx.textAlign = 'center'
+  ctx.fillText('con_01', 0, cap.r + 2)
 
   ctx.restore()
 }
@@ -780,6 +800,7 @@ function drawBugs(ctx, state) {
 }
 
 function drawHintLines(ctx, state) {
+  if (state.mode === 'scrap') return
   if (!state.hintVisible && !(state.level.autoHint && !state.hasCutOnce)) return
   if (state.phase !== 'play' && state.phase !== 'title') return
   const lines = state.level.hintLines || []
@@ -892,7 +913,7 @@ export function screenToWorld(clientX, clientY, rect) {
 
 function drawDeskSidePanels(ctx, state) {
   if (state.isTitle) return
-  const fromP = AI_PERSONAS[state.level.from] || AI_PERSONAS.claude
+  const fromP = AI_PERSONAS[state.sourcePersona || state.level.from] || AI_PERSONAS.claude
   const toP = AI_PERSONAS[state.target.persona] || AI_PERSONAS.chatgpt
   const scrape = state.scrapeProgress
   const inject = state.injectProgress
@@ -1144,6 +1165,208 @@ function drawTransferFlights(ctx, state) {
   }
 }
 
+function drawScrapperRoute(ctx, state) {
+  if (state.mode !== 'scrap' || state.phase === 'win') return
+  const sc = state.scrapper
+  const pts = [
+    { x: 70, y: 260 },
+    { x: sc.capsuleOriginX, y: sc.capsuleOriginY - 40 },
+  ]
+  for (const id of sc.chipOrder) {
+    const ch = state.chips.find((c) => c.id === id)
+    if (ch) pts.push({ x: ch.x, y: ch.y })
+  }
+  pts.push({ x: state.target.x, y: state.target.y - 54 })
+
+  ctx.save()
+  ctx.strokeStyle = 'rgba(216, 144, 36, 0.48)'
+  ctx.lineWidth = 3
+  ctx.lineCap = 'round'
+  ctx.lineJoin = 'round'
+  ctx.setLineDash([8, 9])
+  ctx.lineDashOffset = -state.time * 38
+  ctx.beginPath()
+  ctx.moveTo(pts[0].x, pts[0].y)
+  for (let i = 1; i < pts.length; i += 1) {
+    const prev = pts[i - 1]
+    const curr = pts[i]
+    const midX = (prev.x + curr.x) / 2
+    const midY = Math.min(prev.y, curr.y) - 34
+    ctx.quadraticCurveTo(midX, midY, curr.x, curr.y)
+  }
+  ctx.stroke()
+  ctx.setLineDash([])
+
+  // Small numbered pickup dots along the Scrapper's chip queue
+  sc.chipOrder.forEach((id, idx) => {
+    const ch = state.chips.find((c) => c.id === id)
+    if (!ch || ch.collected) return
+    ctx.fillStyle = PALETTE.paper
+    ctx.strokeStyle = PALETTE.bronze
+    ctx.lineWidth = 2
+    ctx.beginPath()
+    ctx.arc(ch.x + 20, ch.y - 20, 9, 0, Math.PI * 2)
+    ctx.fill()
+    ctx.stroke()
+    ctx.fillStyle = INK
+    ctx.font = '900 9px ui-monospace, Menlo, monospace'
+    ctx.textAlign = 'center'
+    ctx.fillText(String(idx + 1), ch.x + 20, ch.y - 17)
+  })
+  ctx.restore()
+}
+
+function drawScrapper(ctx, state) {
+  if (state.mode !== 'scrap' || !state.scrapper?.active) return
+  const sc = state.scrapper
+
+  // Flight breadcrumb trail
+  if (sc.trail.length >= 2) {
+    ctx.save()
+    ctx.lineCap = 'round'
+    ctx.lineJoin = 'round'
+    for (let i = 1; i < sc.trail.length; i += 1) {
+      const a = sc.trail[i - 1]
+      const b = sc.trail[i]
+      const life = Math.max(0, b.life / b.maxLife)
+      ctx.strokeStyle = `rgba(216, 144, 36, ${life * 0.42})`
+      ctx.lineWidth = 2 + life * 9
+      ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke()
+      ctx.strokeStyle = `rgba(255, 251, 242, ${life * 0.65})`
+      ctx.lineWidth = 1 + life * 3
+      ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke()
+    }
+    ctx.restore()
+  }
+
+  // Tractor / Scan / Injection beam cone
+  if (sc.beamActive) {
+    const isInject = sc.beamKind === 'inject'
+    const tx = sc.beamTargetX
+    const ty = sc.beamTargetY
+    const halfSpread = isInject ? 32 : sc.beamKind === 'scan' ? 38 : 26
+    ctx.save()
+    const grad = ctx.createLinearGradient(sc.x, sc.y + 18, tx, ty)
+    if (isInject) {
+      grad.addColorStop(0, 'rgba(118, 148, 84, 0.56)')
+      grad.addColorStop(1, 'rgba(242, 196, 100, 0.14)')
+    } else {
+      grad.addColorStop(0, 'rgba(242, 196, 100, 0.58)')
+      grad.addColorStop(1, 'rgba(216, 144, 36, 0.12)')
+    }
+    ctx.fillStyle = grad
+    ctx.beginPath()
+    ctx.moveTo(sc.x - 10, sc.y + 18)
+    ctx.lineTo(sc.x + 10, sc.y + 18)
+    ctx.lineTo(tx + halfSpread, ty)
+    ctx.lineTo(tx - halfSpread, ty)
+    ctx.closePath()
+    ctx.fill()
+
+    // Animated scan/injection chevron bars inside the cone
+    ctx.strokeStyle = isInject ? 'rgba(86, 112, 61, 0.7)' : 'rgba(150, 93, 14, 0.55)'
+    ctx.lineWidth = 2.4
+    for (let k = 0; k < 3; k += 1) {
+      const f = ((state.time * (isInject ? 3.2 : 2.6) + k * 0.33) % 1)
+      const dir = isInject ? f : 1 - f
+      const by = sc.y + 22 + (ty - (sc.y + 22)) * dir
+      const bw = 10 + (halfSpread - 10) * dir
+      const bx = sc.x + (tx - sc.x) * dir
+      ctx.beginPath()
+      ctx.moveTo(bx - bw * 0.7, by)
+      ctx.lineTo(bx + bw * 0.7, by)
+      ctx.stroke()
+    }
+    ctx.restore()
+  }
+
+  // Scrapper Bot Body
+  const bob = Math.sin(sc.hoverPhase) * 2.5
+  ctx.save()
+  ctx.translate(sc.x, sc.y + bob)
+  ctx.rotate(sc.angle)
+
+  // Drop shadow
+  ctx.fillStyle = 'rgba(35, 28, 22, 0.18)'
+  ctx.beginPath(); ctx.ellipse(4, 36, 26, 7, 0, 0, Math.PI * 2); ctx.fill()
+
+  // Cargo tray pips showing collected chips riding on top!
+  sc.cargo.forEach((chip, i) => {
+    const ox = (i - (sc.cargo.length - 1) / 2) * 14
+    ctx.fillStyle = chip.fill
+    ctx.strokeStyle = INK
+    ctx.lineWidth = 2
+    ctx.beginPath()
+    ctx.arc(ox, -28, 6.5, 0, Math.PI * 2)
+    ctx.fill()
+    ctx.stroke()
+  })
+
+  // Twin side rotor booms & fluttering brass blades
+  const bladeW = 16 + Math.sin(state.time * 36) * 11
+  for (const side of [-1, 1]) {
+    ctx.strokeStyle = INK
+    ctx.lineWidth = 3.2
+    ctx.beginPath()
+    ctx.moveTo(side * 22, -6)
+    ctx.lineTo(side * 34, -14)
+    ctx.stroke()
+    // Rotor hub
+    ctx.fillStyle = PALETTE.copper
+    ctx.beginPath(); ctx.arc(side * 34, -14, 4.2, 0, Math.PI * 2); ctx.fill(); ctx.stroke()
+    // Spinning blade disc blur
+    ctx.strokeStyle = 'rgba(35, 28, 22, 0.65)'
+    ctx.lineWidth = 3
+    ctx.lineCap = 'round'
+    ctx.beginPath()
+    ctx.moveTo(side * 34 - bladeW, -18)
+    ctx.lineTo(side * 34 + bladeW, -18)
+    ctx.stroke()
+  }
+
+  // Claw arms (close gently when carrying con_01)
+  const clawSpread = sc.carryingCapsule ? 15 : 21
+  ctx.strokeStyle = INK
+  ctx.lineWidth = 3.4
+  ctx.lineCap = 'round'
+  for (const side of [-1, 1]) {
+    ctx.beginPath()
+    ctx.moveTo(side * 12, 16)
+    ctx.lineTo(side * clawSpread, 28)
+    ctx.lineTo(side * (clawSpread - 5), 35)
+    ctx.stroke()
+  }
+
+  // Main chunky brass-and-cream Scrapper chassis
+  inkedRect(ctx, -26, -18, 52, 34, 12, PALETTE.brass, 3.2)
+  // Top highlight band
+  ctx.fillStyle = PALETTE.brassLight
+  roundRect(ctx, -21, -14, 42, 10, 5)
+  ctx.fill()
+
+  // Espresso visor window + warm amber scanner eye
+  inkedRect(ctx, -18, -5, 36, 15, 7, INK, 2)
+  const eyeOffset = Math.max(-7, Math.min(7, (sc.beamTargetX - sc.x) * 0.04))
+  const isInject = sc.beamKind === 'inject'
+  ctx.fillStyle = isInject ? PALETTE.oliveBright : PALETTE.brassLight
+  ctx.beginPath()
+  ctx.arc(eyeOffset, 2.5, 4.8, 0, Math.PI * 2)
+  ctx.fill()
+  ctx.fillStyle = PALETTE.paper
+  ctx.beginPath()
+  ctx.arc(eyeOffset - 1.5, 1, 1.7, 0, Math.PI * 2)
+  ctx.fill()
+
+  // Tiny stamped label pill under visor
+  inkedRect(ctx, -19, 13, 38, 12, 5, PALETTE.paper, 2)
+  ctx.fillStyle = isInject ? PALETTE.olive : PALETTE.vermilion
+  ctx.font = '900 7px ui-monospace, Menlo, monospace'
+  ctx.textAlign = 'center'
+  ctx.fillText(isInject ? 'INJECT' : 'SCRAP', 0, 21.5)
+
+  ctx.restore()
+}
+
 export function renderPuzzleGame(ctx, width, height, state) {
   // Fill entire viewport with warm desk tone so letterboxing is seamless
   ctx.fillStyle = PALETTE.desk
@@ -1157,6 +1380,7 @@ export function renderPuzzleGame(ctx, width, height, state) {
 
   drawDeskAndBox(ctx, state)
   drawDeskSidePanels(ctx, state)
+  drawScrapperRoute(ctx, state)
   drawHookRings(ctx, state)
   drawAirCushions(ctx, state)
   drawBumpers(ctx, state)
@@ -1165,6 +1389,7 @@ export function renderPuzzleGame(ctx, width, height, state) {
   drawChips(ctx, state)
   drawTargetAI(ctx, state)
   drawCapsule(ctx, state)
+  drawScrapper(ctx, state)
   drawBubbles(ctx, state)
   drawBugs(ctx, state)
   drawHintLines(ctx, state)

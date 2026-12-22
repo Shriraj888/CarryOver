@@ -22,6 +22,9 @@
   cursor: crosshair;
   touch-action: none;
 }
+.cut-canvas.is-scrap {
+  cursor: default;
+}
 
 /* ── Tactile Letterpress Buttons ─────────────────────────────────────────── */
 .ct-btn {
@@ -321,6 +324,239 @@
   color: var(--olive-deep);
   border-color: var(--olive-deep);
 }
+.ct-tag.is-scrap-ok {
+  background: var(--brass-light);
+  color: var(--ink);
+  border-color: var(--ink);
+}
+
+/* ── Two-Part Mode Tabs & Preview Callout ───────────────────────────────── */
+.ct-mode-tabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.55rem;
+}
+.ct-mode-tab {
+  appearance: none;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  text-align: left;
+  border: 2.6px solid var(--ink);
+  border-radius: 13px;
+  padding: 0.52rem 0.72rem;
+  background: var(--manila);
+  color: var(--ink-soft);
+  box-shadow: 0 3px 0 var(--ink);
+  transition: transform 90ms ease, box-shadow 90ms ease, background 120ms ease;
+}
+.ct-mode-tab:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 4px 0 var(--ink);
+}
+.ct-mode-tab span {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.15;
+}
+.ct-mode-tab strong {
+  font-size: 0.78rem;
+  font-weight: 900;
+  color: var(--ink);
+}
+.ct-mode-tab small {
+  font-size: 0.66rem;
+  font-weight: 700;
+  color: var(--ink-soft);
+}
+.ct-mode-tab.is-active.is-trad {
+  background: var(--sage);
+  border-color: var(--olive-deep);
+  color: var(--olive-deep);
+  box-shadow: 0 0 0 2px var(--olive), 0 4px 0 var(--ink);
+}
+.ct-mode-tab.is-active.is-scrap {
+  background: var(--brass-light);
+  border-color: var(--ink);
+  color: var(--ink);
+  box-shadow: 0 0 0 2px var(--brass), 0 4px 0 var(--ink);
+}
+
+.ct-mode-preview {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.72rem;
+  border: 2.4px solid var(--ink);
+  border-radius: 14px;
+  padding: 0.64rem 0.85rem;
+  background: var(--sage);
+}
+.ct-mode-preview.is-scrap {
+  background: var(--brass-soft);
+}
+.ct-mode-preview-icon {
+  flex: 0 0 auto;
+  width: 38px;
+  height: 38px;
+  border-radius: 11px;
+  border: 2.4px solid var(--ink);
+  background: var(--paper);
+  color: var(--olive-deep);
+  display: grid;
+  place-items: center;
+}
+.ct-mode-preview.is-scrap .ct-mode-preview-icon {
+  background: var(--brass-light);
+  color: var(--ink);
+}
+.ct-mode-preview-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 0.16rem;
+}
+.ct-mode-preview-copy strong {
+  font-size: 0.8rem;
+  font-weight: 900;
+  color: var(--ink);
+}
+.ct-mode-preview-copy p {
+  margin: 0;
+  font-size: 0.76rem;
+  line-height: 1.38;
+  color: var(--ink-soft);
+}
+.ct-mode-preview-copy code {
+  font-family: var(--font-mono);
+  font-weight: 800;
+  font-size: 0.72rem;
+  background: rgba(255, 251, 242, 0.82);
+  border: 1.4px solid rgba(35, 28, 22, 0.2);
+  border-radius: 5px;
+  padding: 0.02rem 0.28rem;
+}
+.ct-prev-manual {
+  margin-top: 0.18rem;
+  font-size: 0.66rem;
+  font-weight: 900;
+  color: var(--olive-deep);
+  background: var(--sage);
+  border: 1.6px solid var(--olive-deep);
+  border-radius: 999px;
+  padding: 0.1rem 0.5rem;
+  align-self: flex-start;
+}
+
+/* ── HUD Part Pill & Scrapper Speed Control ──────────────────────────────── */
+.ct-part-pill {
+  appearance: none;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.26rem;
+  border: 2px solid var(--ink);
+  border-radius: 999px;
+  padding: 0.14rem 0.5rem;
+  font-family: var(--font-mono);
+  font-size: 0.66rem;
+  font-weight: 900;
+  background: var(--sage);
+  color: var(--olive-deep);
+  transition: transform 90ms ease, filter 110ms ease;
+}
+.ct-part-pill.is-scrap {
+  background: var(--brass-light);
+  color: var(--ink);
+}
+.ct-part-pill:hover {
+  transform: translateY(-1px);
+  filter: brightness(1.03);
+}
+.ct-mini-btn {
+  appearance: none;
+  cursor: pointer;
+  height: 32px;
+  padding: 0 0.55rem;
+  border-radius: 9px;
+  border: 2.2px solid var(--ink);
+  background: var(--manila);
+  color: var(--ink);
+  font-family: var(--font-mono);
+  font-size: 0.74rem;
+  font-weight: 900;
+}
+.ct-mini-btn.is-active {
+  background: var(--brass-light);
+}
+.ct-tip-pill.is-scrap {
+  background: rgba(249, 235, 208, 0.96);
+  border-color: var(--bronze);
+}
+
+/* ── Receipt Comparison Grid & Next-Part Note ────────────────────────────── */
+.ct-next-part-note {
+  margin: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+  font-size: 0.75rem;
+  line-height: 1.35;
+  color: var(--ink-soft);
+  background: var(--brass-soft);
+  border: 1.8px dashed var(--bronze);
+  border-radius: 10px;
+  padding: 0.44rem 0.7rem;
+  width: 100%;
+}
+.ct-compare-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.55rem;
+  width: 100%;
+}
+.ct-compare-col {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.16rem;
+  padding: 0.52rem 0.65rem;
+  border: 2.2px solid var(--ink);
+  border-radius: 12px;
+  background: var(--manila);
+}
+.ct-compare-col.is-scrap {
+  background: var(--brass-soft);
+  border-color: var(--bronze);
+}
+.ct-compare-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  font-family: var(--font-mono);
+  font-size: 0.62rem;
+  font-weight: 900;
+  color: var(--ink-soft);
+}
+.ct-compare-col strong {
+  font-size: 0.92rem;
+  font-weight: 900;
+  color: var(--ink);
+}
+.ct-compare-col small {
+  font-size: 0.68rem;
+  color: var(--ink-soft);
+}
+.ct-tile-scrap {
+  font-size: 0.6rem;
+  font-weight: 900;
+  color: var(--ink);
+  background: var(--brass-light);
+  border: 1.6px solid var(--ink);
+  border-radius: 999px;
+  padding: 0.04rem 0.38rem;
+}
 
 .ct-card-h {
   margin: 0;
@@ -456,6 +692,62 @@
   display: grid;
   grid-template-columns: repeat(5, minmax(0, 1fr));
   gap: 0.55rem;
+}
+
+.ct-picker-section {
+  display: flex;
+  flex-direction: column;
+  gap: 0.28rem;
+}
+.ct-picker-label {
+  font-family: var(--font-mono);
+  font-size: 0.64rem;
+  font-weight: 900;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ink-soft);
+}
+.ct-ai-row {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 0.42rem;
+}
+.ct-ai-pill {
+  appearance: none;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.34rem;
+  border: 2.4px solid var(--ink);
+  border-radius: 12px;
+  background: var(--paper);
+  color: var(--ink);
+  padding: 0.36rem 0.4rem;
+  font-size: 0.74rem;
+  font-weight: 900;
+  box-shadow: 0 3px 0 var(--ink);
+  transition: transform 90ms ease, box-shadow 90ms ease, background 110ms ease;
+}
+.ct-ai-pill:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 4px 0 var(--ink);
+  background: var(--ai-belly);
+}
+.ct-ai-pill.is-selected {
+  background: var(--ai-belly);
+  box-shadow: 0 0 0 2.5px var(--ai-body), 0 4px 0 var(--ink);
+  transform: translateY(-1px);
+}
+.ct-ai-pill-dot {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  border: 1.8px solid var(--ink);
+  background: var(--paper);
+  display: grid;
+  place-items: center;
+  flex: 0 0 auto;
 }
 
 .ct-ai-tile {
@@ -748,8 +1040,20 @@
   .ct-level-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
+  .ct-mode-tabs {
+    grid-template-columns: 1fr;
+  }
+  .ct-compare-grid {
+    grid-template-columns: 1fr;
+  }
+  .ct-part-pill span {
+    display: none;
+  }
   .ct-ai-grid {
     grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .ct-ai-row {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
   .ct-pipeline {
     display: none;

@@ -6,6 +6,7 @@ import {
   createPuzzleState,
   cutAtSegment,
   popBubble,
+  skipScrapper,
   stepPuzzle,
   triggerAir,
 } from './puzzleEngine.js'
@@ -80,7 +81,8 @@ describe('CarryOver: Cut the Context physics engine', () => {
   })
 
   it('tracks scrape -> carry -> inject -> done pipeline stages and collected metadata', () => {
-    const s = createPuzzleState(LEVELS[0], { targetPersona: 'grok' })
+    const s = createPuzzleState(LEVELS[0], { sourcePersona: 'gemini', targetPersona: 'grok' })
+    expect(s.sourcePersona).toBe('gemini')
     expect(s.pipelineStage).toBe('scrape')
     expect(s.target.persona).toBe('grok')
     expect(s.scrapeProgress).toBe(0)
@@ -125,4 +127,34 @@ describe('Level solvability diagnostic (replaying recorded solutions)', () => {
       expect(s.chipsCollected).toBe(3)
     })
   }
+})
+
+describe('Part 2: Scrap-Based Transfer (automated Scrapper across all levels)', () => {
+  for (const level of LEVELS) {
+    it(`Level ${level.id}: ${level.title} auto-scrapes, collects 3/3 chips, and injects`, () => {
+      const s = createPuzzleState(level, { mode: 'scrap', targetPersona: 'perplexity' })
+      expect(s.mode).toBe('scrap')
+      expect(s.scrapper.active).toBe(true)
+      // Manual cuts should be ignored while the Scrapper is running
+      expect(cutAtSegment(s, 0, 0, 1280, 720)).toEqual([])
+
+      runFrames(s, 60 * 7)
+      expect(s.phase).toBe('win')
+      expect(s.chipsCollected).toBe(3)
+      expect(s.pipelineStage).toBe('done')
+      expect(s.scrapeProgress).toBe(1)
+      expect(s.injectProgress).toBe(1)
+      expect(s.collectedMeta.length).toBe(3)
+    })
+  }
+
+  it('skipScrapper finishes immediately with all 3 chips collected and injected', () => {
+    const s = createPuzzleState(LEVELS[4], { mode: 'scrap', targetPersona: 'gemini' })
+    skipScrapper(s)
+    expect(s.phase).toBe('win')
+    expect(s.chipsCollected).toBe(3)
+    expect(s.pipelineStage).toBe('done')
+    expect(s.injectProgress).toBe(1)
+    expect(s.scrapper.stage).toBe('done')
+  })
 })

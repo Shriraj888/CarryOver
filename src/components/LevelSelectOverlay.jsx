@@ -32,6 +32,7 @@ export default function LevelSelectOverlay({
           {levels.map((lv, idx) => {
             const unlocked = isLevelUnlocked(progress, idx, levels)
             const earned = Math.min(3, Math.max(0, Number(progress.stars?.[lv.id] || 0)))
+            const scrapCleared = Boolean(progress.scrapDone?.[lv.id])
             const fromP = AI_PERSONAS[lv.from] || AI_PERSONAS.claude
             const toP = AI_PERSONAS[lv.to] || AI_PERSONAS.chatgpt
 
@@ -64,6 +65,9 @@ export default function LevelSelectOverlay({
                     />
                   ))}
                 </span>
+                {unlocked && scrapCleared && (
+                  <span className="ct-tile-scrap mono">P2 ✓</span>
+                )}
               </button>
             )
           })}

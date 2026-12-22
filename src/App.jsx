@@ -12,6 +12,8 @@ import {
   createPuzzleState,
   cutAtSegment,
   handleTap,
+  setScrapperSpeed,
+  skipScrapper,
   stepPuzzle,
 } from './game/puzzleEngine.js'
 import { renderPuzzleGame, screenToWorld } from './game/puzzleRenderer.js'
@@ -19,19 +21,22 @@ import {
   countTotalStars,
   loadProgress,
   recordLevelStars,
+  recordScrapComplete,
   saveProgress,
 } from './game/storage.js'
 
 function snapshotHud(s) {
   return {
     phase: s.phase,
+    mode: s.mode || 'traditional',
+    scrapStage: s.scrapper?.stage || 'idle',
     chipsCollected: s.chipsCollected,
     collectedTags: s.collectedMeta.map((m) => m.tag),
     pipelineStage: s.pipelineStage,
     cuts: s.cuts,
     runTime: s.runTime,
     hintVisible: s.hintVisible,
-    showTip: s.phase === 'play' && s.cuts === 0 && s.puffs === 0 && s.runTime < 6.0,
+    showTip: s.mode !== 'scrap' && s.phase === 'play' && s.cuts === 0 && s.puffs === 0 && s.runTime < 6.0,
   }
 }
 
@@ -40,7 +45,10 @@ export default function App() {
   const stateRef = useRef(null)
   const screenRef = useRef('title') // 'title' | 'select' | 'pick' | 'play'
   const levelIdxRef = useRef(0)
+  const sourceIdRef = useRef(LEVELS[0].from)
   const targetIdRef = useRef(LEVELS[0].to)
+  const modeRef = useRef('traditional') // 'traditional' | 'scrap'
+  const scrapSpeedRef = useRef(1)
   const pointerRef = useRef({
     active: false,
     id: null,
@@ -55,37 +63,66 @@ export default function App() {
 
   const [screen, setScreen] = useState('title')
   const [levelIdx, setLevelIdx] = useState(0)
+  const [selectedSource, setSelectedSource] = useState(LEVELS[0].from)
   const [selectedTarget, setSelectedTarget] = useState(LEVELS[0].to)
+  const [mode, setMode] = useState('traditional')
+  const [scrapSpeed, setScrapSpeed] = useState(1)
   const [muted, setMuted] = useState(sound.muted)
   const [progress, setProgress] = useState(() => progressRef.current)
   const [hud, setHud] = useState(() => snapshotHud(createPuzzleState(TITLE_LEVEL, { isTitle: true })))
 
-  // Open the pre-level target AI picker over the live preview of the level
-  const openTargetPicker = (idx, preferredTarget) => {
+  // Open the pre-level preview & source/target/mode picker over the live preview canvas
+  const openTargetPicker = (idx, preferredTarget, preferredMode = 'traditional', preferredSource) => {
     const safeIdx = Math.max(0, Math.min(LEVELS.length - 1, idx))
     const lv = LEVELS[safeIdx]
+    const nextSource = preferredSource || lv.from
     const nextTarget = preferredTarget || lv.to
+    const nextMode = preferredMode === 'scrap' ? 'scrap' : 'traditional'
     levelIdxRef.current = safeIdx
     setLevelIdx(safeIdx)
+    sourceIdRef.current = nextSource
+    setSelectedSource(nextSource)
     targetIdRef.current = nextTarget
     setSelectedTarget(nextTarget)
+    modeRef.current = nextMode
+    setMode(nextMode)
     screenRef.current = 'pick'
     setScreen('pick')
-    const st = createPuzzleState(lv, { isTitle: false, targetPersona: nextTarget })
+    const st = createPuzzleState(lv, {
+      isTitle: false,
+      sourcePersona: nextSource,
+      targetPersona: nextTarget,
+      mode: nextMode,
+    })
+    setScrapperSpeed(st, scrapSpeedRef.current)
     stateRef.current = st
     setHud(snapshotHud(st))
   }
 
-  const startLevelPlay = (idx, targetId) => {
+  const startLevelPlay = (idx, targetId, playMode, sourceId) => {
     const safeIdx = Math.max(0, Math.min(LEVELS.length - 1, idx))
+    const chosenSource = sourceId || sourceIdRef.current || LEVELS[safeIdx].from
     const chosen = targetId || targetIdRef.current || LEVELS[safeIdx].to
+    const nextMode = playMode === 'scrap' || (playMode == null && modeRef.current === 'scrap')
+      ? 'scrap'
+      : 'traditional'
     levelIdxRef.current = safeIdx
     setLevelIdx(safeIdx)
+    sourceIdRef.current = chosenSource
+    setSelectedSource(chosenSource)
     targetIdRef.current = chosen
     setSelectedTarget(chosen)
+    modeRef.current = nextMode
+    setMode(nextMode)
     screenRef.current = 'play'
     setScreen('play')
-    const st = createPuzzleState(LEVELS[safeIdx], { isTitle: false, targetPersona: chosen })
+    const st = createPuzzleState(LEVELS[safeIdx], {
+      isTitle: false,
+      sourcePersona: chosenSource,
+      targetPersona: chosen,
+      mode: nextMode,
+    })
+    setScrapperSpeed(st, scrapSpeedRef.current)
     stateRef.current = st
     setHud(snapshotHud(st))
   }
@@ -93,6 +130,8 @@ export default function App() {
   const goTitle = () => {
     screenRef.current = 'title'
     setScreen('title')
+    modeRef.current = 'traditional'
+    setMode('traditional')
     const st = createPuzzleState(TITLE_LEVEL, { isTitle: true })
     stateRef.current = st
     setHud(snapshotHud(st))
@@ -133,7 +172,7 @@ export default function App() {
       if (screenRef.current === 'pick' && (e.code === 'Enter' || e.code === 'Space')) {
         e.preventDefault()
         sound.click(1.1)
-        startLevelPlay(levelIdxRef.current, targetIdRef.current)
+        startLevelPlay(levelIdxRef.current, targetIdRef.current, modeRef.current, sourceIdRef.current)
         return
       }
       if (screenRef.current !== 'play') return
@@ -141,15 +180,17 @@ export default function App() {
       if (!st) return
       if (e.code === 'KeyR') {
         sound.click(0.95)
-        startLevelPlay(levelIdxRef.current, targetIdRef.current)
-      } else if (e.code === 'KeyH') {
+        startLevelPlay(levelIdxRef.current, targetIdRef.current, modeRef.current, sourceIdRef.current)
+      } else if (e.code === 'KeyH' && modeRef.current === 'traditional') {
         sound.click(1.05)
         st.hintVisible = !st.hintVisible
         setHud(snapshotHud(st))
       } else if ((e.code === 'Space' || e.code === 'Enter') && st.phase === 'win') {
         e.preventDefault()
-        if (levelIdxRef.current < LEVELS.length - 1) {
-          openTargetPicker(levelIdxRef.current + 1)
+        if (modeRef.current === 'traditional') {
+          openTargetPicker(levelIdxRef.current, targetIdRef.current, 'scrap', sourceIdRef.current)
+        } else if (levelIdxRef.current < LEVELS.length - 1) {
+          openTargetPicker(levelIdxRef.current + 1, undefined, 'traditional')
         } else {
           openLevels()
         }
@@ -173,12 +214,17 @@ export default function App() {
       const st = stateRef.current
       if (st) {
         while (accumulator >= FIXED_DT) {
-          // Pause rope drops & glitch bugs while choosing a target AI, keeping live preview bouncy
+          // Pause rope drops & Scrapper motion while previewing, keeping gentle idle motion alive
           if (screenRef.current !== 'pick') {
             stepPuzzle(st, FIXED_DT)
           } else {
             st.time += FIXED_DT
             st.target.bounceY *= 0.84
+            st.capsule.squashX += (1 - st.capsule.squashX) * 0.16
+            st.capsule.squashY += (1 - st.capsule.squashY) * 0.16
+            if (st.scrapper?.active) {
+              st.scrapper.hoverPhase += FIXED_DT * 3.8
+            }
           }
 
           for (const ev of st.events) {
@@ -192,26 +238,35 @@ export default function App() {
 
           // Snappy Cut-the-Rope auto-reset after failure burst (keeps chosen AI!)
           if (screenRef.current === 'play' && st.phase === 'lose') {
-            startLevelPlay(levelIdxRef.current, targetIdRef.current)
+            startLevelPlay(levelIdxRef.current, targetIdRef.current, modeRef.current, sourceIdRef.current)
             accumulator = 0
             break
           }
 
-          // Save earned stars cleanly once per level clear
+          // Save earned stars (Part 1) or Scrap completion (Part 2) cleanly once per clear
           if (screenRef.current === 'play' && st.phase === 'win' && winRecordedForState !== st) {
             winRecordedForState = st
-            const updated = recordLevelStars(progressRef.current, st.levelId, st.chipsCollected)
+            let updated
+            if (st.mode === 'scrap') {
+              updated = recordScrapComplete(progressRef.current, st.levelId)
+            } else {
+              updated = recordLevelStars(progressRef.current, st.levelId, st.chipsCollected, {
+                chips: st.chipsCollected,
+                cuts: st.cuts,
+                time: st.runTime,
+              })
+            }
             progressRef.current = updated
             setProgress(updated)
             setHud(snapshotHud(st))
           }
 
-          // Swiping the live title twine opens Level 1's Target AI picker
+          // Swiping the live title twine opens Level 1's Part 1 preview
           if (titleLaunchPending) {
             titleLaunchTimer -= FIXED_DT
             if (titleLaunchTimer <= 0) {
               titleLaunchPending = false
-              openTargetPicker(0)
+              openTargetPicker(0, undefined, 'traditional')
               accumulator = 0
               break
             }
@@ -244,6 +299,7 @@ export default function App() {
   const onPointerDown = (e) => {
     const st = stateRef.current
     if (!st || screenRef.current === 'select' || screenRef.current === 'pick') return
+    if (st.mode === 'scrap') return
     if (st.phase !== 'play' && st.phase !== 'title') return
     const rect = canvasRef.current.getBoundingClientRect()
     const pt = screenToWorld(e.clientX, e.clientY, rect)
@@ -264,7 +320,7 @@ export default function App() {
   const onPointerMove = (e) => {
     const p = pointerRef.current
     const st = stateRef.current
-    if (!p.active || !st || p.id !== e.pointerId) return
+    if (!p.active || !st || p.id !== e.pointerId || st.mode === 'scrap') return
     const rect = canvasRef.current.getBoundingClientRect()
     const pt = screenToWorld(e.clientX, e.clientY, rect)
     const segLen = Math.hypot(pt.x - p.lastX, pt.y - p.lastY)
@@ -281,9 +337,9 @@ export default function App() {
   const onPointerUp = (e) => {
     const p = pointerRef.current
     const st = stateRef.current
-    if (!p.active || p.id !== e.pointerId) return
+    if (!p.active || !st || p.id !== e.pointerId) return
     p.active = false
-    if (!st || screenRef.current !== 'play' || st.phase !== 'play') return
+    if (st.mode === 'scrap' || screenRef.current !== 'play' || st.phase !== 'play') return
     const elapsed = performance.now() - p.startMs
     if (p.dist < TAP_MAX_DIST && elapsed < TAP_MAX_MS) {
       const rect = canvasRef.current.getBoundingClientRect()
@@ -306,6 +362,25 @@ export default function App() {
     setHud(snapshotHud(st))
   }
 
+  const handleToggleScrapSpeed = () => {
+    const next = scrapSpeedRef.current >= 2 ? 1 : 2
+    scrapSpeedRef.current = next
+    setScrapSpeed(next)
+    if (stateRef.current) setScrapperSpeed(stateRef.current, next)
+    sound.click(next >= 2 ? 1.18 : 0.96)
+  }
+
+  const handleSkipScrapper = () => {
+    const st = stateRef.current
+    if (!st || st.mode !== 'scrap') return
+    sound.click(1.1)
+    skipScrapper(st)
+    const updated = recordScrapComplete(progressRef.current, st.levelId)
+    progressRef.current = updated
+    setProgress(updated)
+    setHud(snapshotHud(st))
+  }
+
   const handleToggleUnlockAll = () => {
     sound.click(1.08)
     const next = {
@@ -315,6 +390,18 @@ export default function App() {
     progressRef.current = next
     saveProgress(next)
     setProgress(next)
+  }
+
+  const handlePickSourceLive = (id) => {
+    sound.click(1.04)
+    sourceIdRef.current = id
+    setSelectedSource(id)
+    const st = stateRef.current
+    if (st) {
+      st.sourcePersona = id
+      st.capsule.squashX = 1.22
+      st.capsule.squashY = 0.82
+    }
   }
 
   const handlePickTargetLive = (id) => {
@@ -328,7 +415,13 @@ export default function App() {
     }
   }
 
+  const handleSelectModePreview = (nextMode) => {
+    sound.click(nextMode === 'scrap' ? 1.12 : 0.98)
+    openTargetPicker(levelIdxRef.current, targetIdRef.current, nextMode, sourceIdRef.current)
+  }
+
   const currentLevel = LEVELS[levelIdx]
+  const currentManualStats = progress.manualBest?.[currentLevel.id] || null
   const totalStars = countTotalStars(progress, LEVELS.length)
   const maxStars = LEVELS.length * 3
 
@@ -336,7 +429,7 @@ export default function App() {
     <div className="cut-root">
       <canvas
         ref={canvasRef}
-        className="cut-canvas"
+        className={`cut-canvas${mode === 'scrap' && screen === 'play' ? ' is-scrap' : ''}`}
         aria-label="CarryOver Cut the Context physics puzzle canvas"
         onPointerDown={onPointerDown}
         onPointerMove={onPointerMove}
@@ -350,7 +443,7 @@ export default function App() {
           maxStars={maxStars}
           onPlay={() => {
             sound.click(1.1)
-            openTargetPicker(0)
+            openTargetPicker(0, undefined, 'traditional')
           }}
           onOpenLevels={openLevels}
         />
@@ -362,7 +455,7 @@ export default function App() {
           progress={progress}
           onSelectLevel={(idx) => {
             sound.click(1.08)
-            openTargetPicker(idx)
+            openTargetPicker(idx, undefined, 'traditional')
           }}
           onToggleUnlockAll={handleToggleUnlockAll}
           onBack={goTitle}
@@ -373,11 +466,16 @@ export default function App() {
         <TargetPickerOverlay
           level={currentLevel}
           totalLevels={LEVELS.length}
+          sourceId={selectedSource}
           selectedId={selectedTarget}
+          mode={mode}
+          manualStats={currentManualStats}
+          onSelectMode={handleSelectModePreview}
+          onSelectSource={handlePickSourceLive}
           onSelect={handlePickTargetLive}
           onStart={() => {
             sound.click(1.14)
-            startLevelPlay(levelIdx, selectedTarget)
+            startLevelPlay(levelIdx, selectedTarget, mode, selectedSource)
           }}
           onBack={openLevels}
         />
@@ -387,19 +485,28 @@ export default function App() {
         <HudOverlay
           hud={hud}
           level={currentLevel}
+          sourceId={selectedSource}
           targetId={selectedTarget}
+          mode={mode}
           totalLevels={LEVELS.length}
           muted={muted}
+          scrapSpeed={scrapSpeed}
           onToggleHint={handleToggleHint}
+          onToggleScrapSpeed={handleToggleScrapSpeed}
+          onSkipScrapper={handleSkipScrapper}
+          onSwitchMode={(nextMode) => {
+            sound.click(1.06)
+            openTargetPicker(levelIdx, selectedTarget, nextMode, selectedSource)
+          }}
           onRestart={() => {
             sound.click(0.95)
-            startLevelPlay(levelIdx, selectedTarget)
+            startLevelPlay(levelIdx, selectedTarget, mode, selectedSource)
           }}
           onToggleMute={handleToggleMute}
           onOpenLevels={openLevels}
           onChangeTarget={() => {
             sound.click(1.05)
-            openTargetPicker(levelIdx, selectedTarget)
+            openTargetPicker(levelIdx, selectedTarget, mode, selectedSource)
           }}
         />
       )}
@@ -407,21 +514,32 @@ export default function App() {
       {screen === 'play' && hud.phase === 'win' && (
         <ReceiptOverlay
           isFinale={levelIdx === LEVELS.length - 1}
+          mode={mode}
           level={currentLevel}
+          sourceId={selectedSource}
           targetId={selectedTarget}
           chipsCollected={hud.chipsCollected}
           collectedTags={hud.collectedTags}
           cuts={hud.cuts}
           runTime={hud.runTime}
+          manualStats={currentManualStats}
           totalStars={totalStars}
           maxStars={maxStars}
           onReplay={() => {
             sound.click(1.0)
-            startLevelPlay(levelIdx, selectedTarget)
+            startLevelPlay(levelIdx, selectedTarget, mode, selectedSource)
+          }}
+          onPreviewScrap={() => {
+            sound.click(1.12)
+            openTargetPicker(levelIdx, selectedTarget, 'scrap', selectedSource)
+          }}
+          onReplayManual={() => {
+            sound.click(1.02)
+            openTargetPicker(levelIdx, selectedTarget, 'traditional', selectedSource)
           }}
           onNext={() => {
             sound.click(1.12)
-            openTargetPicker(levelIdx + 1)
+            openTargetPicker(levelIdx + 1, undefined, 'traditional')
           }}
           onLevels={openLevels}
         />
