@@ -1751,6 +1751,30 @@
 }
 
 @media (max-width: 900px) {
+  .ct-hud-row {
+    flex-wrap: nowrap;
+    align-items: flex-start;
+  }
+  .ct-hud-controls {
+    position: fixed;
+    top: max(0.45rem, env(safe-area-inset-top));
+    right: max(0.45rem, env(safe-area-inset-right));
+    z-index: 6;
+    gap: 0.26rem;
+    padding: 0.24rem 0.36rem;
+  }
+  .ct-hud-controls .ct-icon-btn,
+  .ct-hud-controls .ct-mini-btn {
+    width: 30px;
+    height: 30px;
+  }
+  .ct-hud-controls .ct-mini-btn {
+    width: auto;
+    padding: 0 0.44rem;
+  }
+  .ct-hud-row > .ct-cluster:first-child {
+    max-width: calc(100vw - 166px);
+  }
   .ct-rope-dock {
     position: fixed;
     left: 50% !important;

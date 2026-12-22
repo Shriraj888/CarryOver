@@ -99,7 +99,7 @@ export default function HudOverlay({
         </div>
 
         {/* Top-Right: Approach-specific controls + Restart, Mute, Level Select */}
-        <div className="ct-cluster">
+        <div className="ct-cluster ct-hud-controls">
           {isScrap ? (
             <>
               <button
