@@ -1,8 +1,12 @@
 # CarryOver — Cut the Context
 
+<p align="center">
+  <img src="./docs/hero.jpg" alt="CarryOver — interactive physics puzzle game illustrating AI context loss and our proposed approach" width="100%" />
+</p>
+
 An interactive *Cut the Rope*-style physics puzzle game illustrating the pain of **AI context loss** and our **proposed approach** for carrying conversations between AI chats.
 
-**Try it live:** [cross-over.live](https://cross-over.live) *(powered by a `.live` domain from [Name.com](https://www.name.com))*
+**Try it live:** [carry-over.live](https://www.carry-over.live/) *(powered by a `.live` domain from [Name.com](https://www.name.com))*
 
 > **Concept Preview:** The browser extension/solution has **not been built yet**. CarryOver demonstrates the problem we face today and the approach we plan to use to solve it.
 
@@ -115,4 +119,4 @@ src/
 
 React 18 · Vite 6 · HTML5 2D Canvas · Custom Verlet physics · Web Audio API · Lucide React · Vitest
 
-**Domain:** `.live` domain (`cross-over.live`) from [Name.com](https://www.name.com)
+**Domain:** `.live` domain (`carry-over.live`) from [Name.com](https://www.name.com)
