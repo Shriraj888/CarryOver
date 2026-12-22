@@ -17,7 +17,7 @@ import {
   stepPuzzle,
 } from './game/puzzleEngine.js'
 import { BOX } from './game/puzzleConstants.js'
-import { computeViewportTransform, renderPuzzleGame, screenToWorld, shouldShowDeskPanels } from './game/puzzleRenderer.js'
+import { computeViewportTransform, mapWorldY, renderPuzzleGame, screenToWorld, shouldShowDeskPanels } from './game/puzzleRenderer.js'
 import {
   countTotalStars,
   loadProgress,
@@ -453,9 +453,9 @@ export default function App() {
   const ropeWorld = computeRopeDockWorldPos(currentLevel)
   const vpTx = computeViewportTransform(viewport.w, viewport.h)
   const showDesktopPanels = shouldShowDeskPanels(viewport.w, viewport.h)
-  const boxTopPx = Math.round(BOX.y * vpTx.scale + vpTx.offsetY)
-  const boxBotPx = Math.round((BOX.y + BOX.h) * vpTx.scale + vpTx.offsetY)
-  const showMobileAiCards = !showDesktopPanels && viewport.h >= 560 && boxTopPx >= 115 && viewport.h - boxBotPx >= 120
+  const boxTopPx = Math.round(mapWorldY(BOX.y, vpTx.yStretch) * vpTx.scale + vpTx.offsetY)
+  const boxBotPx = Math.round(mapWorldY(BOX.y + BOX.h, vpTx.yStretch) * vpTx.scale + vpTx.offsetY)
+  const showMobileAiCards = !showDesktopPanels && viewport.h >= 560 && boxTopPx >= 115 && viewport.h - boxBotPx >= 180
   const ropeBtnPos =
     showDesktopPanels && viewport.h >= 520
       ? {

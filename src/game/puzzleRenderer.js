@@ -938,24 +938,38 @@ export function shouldShowDeskPanels(width, height) {
 
 export function computeViewportTransform(width, height) {
   // On narrow/portrait/small-tablet screens, zoom snugly around the inner BOX so the puzzle is
-  // large, legible, and easy to swipe. On wide desktop screens, leave generous desk margins for
-  // the enlarged Source Chat & Target AI panels and their external warning tags.
+  // large, legible, and easy to swipe. On tall portrait phones, gently expand vertical playfield
+  // spacing (yStretch) so chips, ropes, and the Target AI have generous breathing room while
+  // every sprite stays perfectly circular.
   const showPanels = shouldShowDeskPanels(width, height)
+  const yStretch =
+    !showPanels && height > width * 1.18
+      ? Math.min(1.34, Math.max(1.0, (height / width) * 0.62))
+      : 1
   const refW = showPanels ? WORLD_W + 210 : BOX.w + 14
-  const refH = showPanels ? WORLD_H : BOX.h + 24
+  const refH = showPanels ? WORLD_H : BOX.h * yStretch + 24
   const scale = Math.min(width / refW, height / refH)
   const offsetX = width / 2 - (WORLD_W / 2) * scale
   const offsetY = height / 2 - (WORLD_H / 2) * scale
-  return { scale, offsetX, offsetY }
+  return { scale, offsetX, offsetY, yStretch }
+}
+
+export function mapWorldY(y, yStretch = 1) {
+  if (yStretch === 1) return y
+  const cy = WORLD_H * 0.5
+  return cy + (y - cy) * yStretch
 }
 
 export function screenToWorld(clientX, clientY, rect) {
   const lx = clientX - rect.left
   const ly = clientY - rect.top
-  const { scale, offsetX, offsetY } = computeViewportTransform(rect.width, rect.height)
+  const { scale, offsetX, offsetY, yStretch = 1 } = computeViewportTransform(rect.width, rect.height)
+  const rawX = (lx - offsetX) / scale
+  const rawY = (ly - offsetY) / scale
+  const cy = WORLD_H * 0.5
   return {
-    x: (lx - offsetX) / scale,
-    y: (ly - offsetY) / scale,
+    x: rawX,
+    y: yStretch === 1 ? rawY : cy + (rawY - cy) / yStretch,
   }
 }
 
@@ -1614,39 +1628,120 @@ export function renderPuzzleGame(ctx, width, height, state) {
   ctx.fillStyle = PALETTE.desk
   ctx.fillRect(0, 0, width, height)
 
-  const { scale, offsetX, offsetY } = computeViewportTransform(width, height)
+  const { scale, offsetX, offsetY, yStretch = 1 } = computeViewportTransform(width, height)
   const showPanels = shouldShowDeskPanels(width, height)
-  // Visually enlarge interactive gameplay sprites on compact/portrait screens without altering physics!
-  const spriteBoost = showPanels ? 1 : Math.min(1.55, Math.max(1.12, 0.72 / Math.max(0.28, scale)))
-  const ropeBoost = showPanels ? 1 : Math.min(1.5, Math.max(1.1, spriteBoost * 0.94))
+  // Visually enlarge interactive gameplay sprites on compact/portrait screens without altering physics.
+  // Keep Target AI close to 1.0x since the AI logo character is already large and prominent!
+  const spriteBoost = showPanels ? 1 : Math.min(1.26, Math.max(1.06, 0.52 / Math.max(0.28, scale)))
+  const targetBoost = showPanels ? 1 : 0.92
+  const ropeBoost = showPanels ? 1 : Math.min(1.36, Math.max(1.08, spriteBoost * 1.04))
 
   ctx.save()
   ctx.translate(offsetX + state.shakeX * scale, offsetY + state.shakeY * scale)
   ctx.scale(scale, scale)
 
-  drawDeskAndBox(ctx, state)
+  const withStretchedLayer = (fn) => {
+    if (yStretch === 1) {
+      fn()
+      return
+    }
+    const cy = WORLD_H * 0.5
+    ctx.save()
+    ctx.translate(0, cy)
+    ctx.scale(1, yStretch)
+    ctx.translate(0, -cy)
+    fn()
+    ctx.restore()
+  }
+
+  withStretchedLayer(() => {
+    drawDeskAndBox(ctx, state)
+  })
+
   if (showPanels) {
     drawDeskSidePanels(ctx, state)
   }
-  drawScrapperRoute(ctx, state)
-  drawHookRings(ctx, state)
-  drawAirCushions(ctx, state)
-  drawBumpers(ctx, state)
-  drawHazards(ctx, state)
-  drawRopesAndStubs(ctx, state, ropeBoost)
-  drawChips(ctx, state, spriteBoost)
-  drawTargetAI(ctx, state, spriteBoost)
-  drawCapsule(ctx, state, spriteBoost)
-  drawIntroPlots(ctx, state)
-  drawScrapper(ctx, state)
-  drawBubbles(ctx, state)
-  drawBugs(ctx, state)
-  drawHintLines(ctx, state, ropeBoost)
-  drawParticlesAndPopups(ctx, state)
-  if (showPanels) {
-    drawTransferFlights(ctx, state)
+
+  withStretchedLayer(() => {
+    drawScrapperRoute(ctx, state)
+    drawHookRings(ctx, state)
+    drawAirCushions(ctx, state)
+    drawBumpers(ctx, state)
+    drawHazards(ctx, state)
+    drawRopesAndStubs(ctx, state, ropeBoost)
+  })
+
+  if (yStretch !== 1) {
+    // Temporarily project Y coordinates for un-distorted portrait drawing, then restore immediately
+    const origChipYs = state.chips.map((c) => c.y)
+    state.chips.forEach((c) => { c.y = mapWorldY(c.y, yStretch) })
+    const origCapY = state.capsule.y
+    state.capsule.y = mapWorldY(state.capsule.y, yStretch)
+    const origTgY = state.target.y
+    state.target.y = mapWorldY(state.target.y, yStretch)
+    const origBugYs = state.bugs.map((b) => b.y)
+    state.bugs.forEach((b) => { b.y = mapWorldY(b.y, yStretch) })
+    const origBubYs = state.bubbles.map((b) => b.y)
+    state.bubbles.forEach((b) => { b.y = mapWorldY(b.y, yStretch) })
+    const origHintYs = (state.level.hintLines || []).map((l) => [l.y1, l.y2])
+    ;(state.level.hintLines || []).forEach((l) => {
+      l.y1 = mapWorldY(l.y1, yStretch)
+      l.y2 = mapWorldY(l.y2, yStretch)
+    })
+    const origPlotYs = (state.introPlots || []).map((pl) => [pl.fromY, pl.toY])
+    ;(state.introPlots || []).forEach((pl) => {
+      pl.fromY = mapWorldY(pl.fromY, yStretch)
+      pl.toY = mapWorldY(pl.toY, yStretch)
+    })
+
+    try {
+      // Redraw anchor pins crisply un-stretched right on top of the stretched rope ends
+      for (const r of state.ropes) {
+        if (!r.cut || !r.isAuto) drawPin(ctx, r.ax, mapWorldY(r.ay, yStretch), r.isAuto, ropeBoost)
+      }
+      drawChips(ctx, state, spriteBoost)
+      drawTargetAI(ctx, state, targetBoost)
+      drawCapsule(ctx, state, spriteBoost)
+      drawIntroPlots(ctx, state)
+      drawBubbles(ctx, state)
+      drawBugs(ctx, state)
+      drawHintLines(ctx, state, ropeBoost)
+    } finally {
+      state.chips.forEach((c, i) => { c.y = origChipYs[i] })
+      state.capsule.y = origCapY
+      state.target.y = origTgY
+      state.bugs.forEach((b, i) => { b.y = origBugYs[i] })
+      state.bubbles.forEach((b, i) => { b.y = origBubYs[i] })
+      ;(state.level.hintLines || []).forEach((l, i) => {
+        l.y1 = origHintYs[i][0]
+        l.y2 = origHintYs[i][1]
+      })
+      ;(state.introPlots || []).forEach((pl, i) => {
+        pl.fromY = origPlotYs[i][0]
+        pl.toY = origPlotYs[i][1]
+      })
+    }
+
+    withStretchedLayer(() => {
+      drawScrapper(ctx, state)
+      drawParticlesAndPopups(ctx, state)
+      drawSwipeTrail(ctx, state)
+    })
+  } else {
+    drawChips(ctx, state, spriteBoost)
+    drawTargetAI(ctx, state, targetBoost)
+    drawCapsule(ctx, state, spriteBoost)
+    drawIntroPlots(ctx, state)
+    drawScrapper(ctx, state)
+    drawBubbles(ctx, state)
+    drawBugs(ctx, state)
+    drawHintLines(ctx, state, ropeBoost)
+    drawParticlesAndPopups(ctx, state)
+    if (showPanels) {
+      drawTransferFlights(ctx, state)
+    }
+    drawSwipeTrail(ctx, state)
   }
-  drawSwipeTrail(ctx, state)
 
   ctx.restore()
 }
