@@ -141,6 +141,88 @@
   box-shadow: 0 3px 0 var(--ink);
 }
 
+/* ── Independent Floating Platform Logos in Hero Background ──────────────── */
+.ct-hero-float-layer {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+  z-index: 0;
+}
+
+.ct-title-top,
+.ct-title-bottom,
+.ct-home-side {
+  z-index: 2;
+}
+
+.ct-float-logo {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  opacity: 0.86;
+  filter: drop-shadow(0 8px 14px rgba(35, 28, 22, 0.16));
+  animation: heroLogoFloat 5.6s ease-in-out infinite;
+  will-change: transform;
+}
+
+.ct-float-logo svg {
+  display: block;
+  width: clamp(46px, 4.3vw, 68px);
+  height: clamp(46px, 4.3vw, 68px);
+}
+
+/* Desktop: anchor cleanly inside the open gap between each side panel and the center rope */
+.ct-float-logo.is-claude {
+  left: calc(clamp(0.75rem, 1.8vw, 1.8rem) + clamp(256px, 22vw, 336px) + clamp(0.85rem, 2.2vw, 3.2rem));
+  top: 23%;
+  --tilt: -10deg;
+  animation-duration: 5.4s;
+  animation-delay: -0.4s;
+}
+
+.ct-float-logo.is-chatgpt {
+  right: calc(clamp(0.75rem, 1.8vw, 1.8rem) + clamp(256px, 22vw, 336px) + clamp(0.85rem, 2.2vw, 3.2rem));
+  top: 22%;
+  --tilt: 8deg;
+  animation-duration: 6.1s;
+  animation-delay: -1.6s;
+}
+
+.ct-float-logo.is-gemini {
+  left: calc(clamp(0.75rem, 1.8vw, 1.8rem) + clamp(256px, 22vw, 336px) + clamp(1.6rem, 3.4vw, 5.2rem));
+  top: 48%;
+  --tilt: 12deg;
+  animation-duration: 5.8s;
+  animation-delay: -2.4s;
+}
+
+.ct-float-logo.is-grok {
+  right: calc(clamp(0.75rem, 1.8vw, 1.8rem) + clamp(256px, 22vw, 336px) + clamp(1.6rem, 3.4vw, 5.2rem));
+  top: 47%;
+  --tilt: -9deg;
+  animation-duration: 6.4s;
+  animation-delay: -0.9s;
+}
+
+.ct-float-logo.is-perplexity {
+  left: calc(clamp(0.75rem, 1.8vw, 1.8rem) + clamp(256px, 22vw, 336px) + clamp(0.85rem, 2.4vw, 3.4rem));
+  right: auto;
+  top: 70%;
+  --tilt: 6deg;
+  animation-duration: 5.2s;
+  animation-delay: -3.1s;
+}
+
+@keyframes heroLogoFloat {
+  0%, 100% {
+    transform: translate3d(0, 0, 0) rotate(var(--tilt, 0deg));
+  }
+  50% {
+    transform: translate3d(0, -12px, 0) rotate(calc(var(--tilt, 0deg) + 5deg));
+  }
+}
+
 .ct-title-bottom {
   pointer-events: auto;
   display: flex;
@@ -534,6 +616,37 @@
 
   .ct-prob-strip {
     display: flex;
+  }
+
+  .ct-float-logo svg {
+    width: clamp(44px, 5.8vw, 58px);
+    height: clamp(44px, 5.8vw, 58px);
+  }
+
+  .ct-float-logo.is-claude {
+    left: 6%;
+    top: 28%;
+  }
+
+  .ct-float-logo.is-chatgpt {
+    right: 6%;
+    top: 26%;
+  }
+
+  .ct-float-logo.is-gemini {
+    left: 8%;
+    top: 50%;
+  }
+
+  .ct-float-logo.is-grok {
+    right: 8%;
+    top: 49%;
+  }
+
+  .ct-float-logo.is-perplexity {
+    left: 6%;
+    right: auto;
+    top: 70%;
   }
 }
 
@@ -2163,6 +2276,46 @@
     max-width: 94vw;
   }
 
+  .ct-float-logo {
+    opacity: 0.76;
+  }
+
+  .ct-float-logo svg {
+    width: clamp(34px, 9.2vw, 44px);
+    height: clamp(34px, 9.2vw, 44px);
+  }
+
+  .ct-float-logo.is-claude {
+    left: 4%;
+    top: 32%;
+  }
+
+  .ct-float-logo.is-chatgpt {
+    right: 4%;
+    top: 34%;
+  }
+
+  .ct-float-logo.is-gemini {
+    left: 6%;
+    top: 51%;
+  }
+
+  .ct-float-logo.is-grok {
+    right: 5%;
+    top: 58%;
+  }
+
+  .ct-float-logo.is-perplexity {
+    left: 5%;
+    right: auto;
+    top: 68%;
+  }
+
+  .ct-title-actions {
+    gap: 0.5rem;
+    max-width: 96vw;
+  }
+
   .ct-title-hint {
     font-size: 0.72rem;
     padding: 0.2rem 0.62rem;
@@ -2287,6 +2440,15 @@
 }
 
 @media (max-width: 390px) {
+  .ct-float-logo {
+    opacity: 0.6;
+  }
+
+  .ct-float-logo svg {
+    width: 32px;
+    height: 32px;
+  }
+
   .ct-ai-row {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
@@ -2313,6 +2475,7 @@
   }
 
   .ct-prob-strip,
+  .ct-hero-float-layer,
   .ct-title-hint {
     display: none;
   }

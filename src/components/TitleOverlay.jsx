@@ -58,6 +58,14 @@ const PLATFORM_WARNINGS = [
   { id: 'perplexity', msg: 'Max turns' },
 ]
 
+const FLOATING_LOGOS = [
+  { id: 'claude', size: 62, className: 'is-claude' },
+  { id: 'chatgpt', size: 66, className: 'is-chatgpt' },
+  { id: 'gemini', size: 60, className: 'is-gemini' },
+  { id: 'grok', size: 58, className: 'is-grok' },
+  { id: 'perplexity', size: 56, className: 'is-perplexity' },
+]
+
 const FIX_STEPS = [
   { n: '1', label: 'Scrape', text: 'your stuck chat locally' },
   { n: '2', label: 'Pack', text: 'goals, stack & bugs in con_01.md' },
@@ -67,6 +75,23 @@ const FIX_STEPS = [
 export default function TitleOverlay({ totalStars = 0, maxStars = 24, onPlay, onOpenLevels, onOpenProblem }) {
   return (
     <div className="ct-title-layer">
+      {/* ── Ambient Floating Platform Logos (independent, no cards!) ──────── */}
+      <div className="ct-hero-float-layer" aria-label="Planned supported AI platforms: Claude, ChatGPT, Gemini, Grok, Perplexity">
+        {FLOATING_LOGOS.map((item) => {
+          const p = AI_PERSONAS[item.id]
+          return (
+            <span
+              key={item.id}
+              className={`ct-float-logo ${item.className}`}
+              title={`${p.name} (${p.domain})`}
+              aria-hidden="true"
+            >
+              <AiLogo id={item.id} size={item.size} color={p.body} />
+            </span>
+          )
+        })}
+      </div>
+
       {/* ── Top Title Header ──────────────────────────────────────────────── */}
       <div className="ct-title-top">
         <div className="ct-badge">
