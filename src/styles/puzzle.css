@@ -827,6 +827,162 @@
 .ct-mini-btn.is-active {
   background: var(--brass-light);
 }
+/* ── Responsive Live Source Chat & Target AI Cards (mobile/portrait!) ──── */
+.ct-mob-ai-card {
+  position: fixed;
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(calc(100vw - 1.1rem), 430px);
+  pointer-events: none;
+  background: var(--paper);
+  border: 2.8px solid var(--ink);
+  border-radius: 15px;
+  box-shadow: 0 5px 0 var(--ink), 0 12px 24px rgba(35, 28, 22, 0.16);
+  z-index: 3;
+}
+.ct-mob-warn-tag,
+.ct-mob-ready-tag {
+  position: absolute;
+  top: -13px;
+  right: 12px;
+  font-size: 0.62rem;
+  font-weight: 900;
+  letter-spacing: 0.05em;
+  padding: 0.14rem 0.56rem;
+  border-radius: 999px;
+  border: 2px solid var(--ink);
+  box-shadow: 0 2.5px 0 var(--ink);
+  white-space: nowrap;
+}
+.ct-mob-warn-tag {
+  background: var(--vermilion);
+  color: var(--paper);
+  animation: ctxPulse 1.5s ease-in-out infinite;
+}
+.ct-mob-ready-tag {
+  background: var(--sage);
+  color: var(--olive-deep);
+}
+.ct-mob-ready-tag.is-inj {
+  background: var(--brass-light);
+  color: var(--ink);
+}
+.ct-mob-ready-tag.is-done {
+  background: var(--olive);
+  color: var(--paper);
+}
+.ct-mob-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.3rem 0.72rem;
+  border-bottom: 2px solid var(--ink);
+  border-radius: 12px 12px 0 0;
+  font-size: 0.64rem;
+  font-weight: 900;
+  letter-spacing: 0.06em;
+}
+.ct-mob-card-body {
+  display: flex;
+  flex-direction: column;
+  gap: 0.38rem;
+  padding: 0.48rem 0.68rem 0.54rem;
+}
+.ct-mob-id-row {
+  display: flex;
+  align-items: center;
+  gap: 0.48rem;
+}
+.ct-mob-logo {
+  flex: 0 0 auto;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  border: 2.2px solid var(--ink);
+  background: var(--paper);
+  display: grid;
+  place-items: center;
+}
+.ct-mob-id-text {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.08;
+  min-width: 0;
+  flex: 1 1 auto;
+}
+.ct-mob-id-text strong {
+  font-size: 0.86rem;
+  font-weight: 900;
+  color: var(--ink);
+}
+.ct-mob-id-text small {
+  font-size: 0.62rem;
+  font-weight: 700;
+  color: var(--ink-faint);
+}
+.ct-mob-status {
+  font-size: 0.62rem;
+  font-weight: 900;
+  padding: 0.14rem 0.46rem;
+  border-radius: 999px;
+  border: 1.8px solid var(--bronze);
+  background: var(--brass-soft);
+  color: var(--bronze);
+  white-space: nowrap;
+}
+.ct-mob-status.is-ok {
+  border-color: var(--olive);
+  background: var(--sage);
+  color: var(--olive-deep);
+}
+.ct-mob-meter {
+  height: 8px;
+  border-radius: 999px;
+  border: 1.6px solid var(--ink);
+  background: var(--manila);
+  overflow: hidden;
+}
+.ct-mob-meter-fill {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  transition: width 180ms ease;
+}
+.ct-mob-meter-fill.is-full {
+  background: linear-gradient(90deg, var(--brass), var(--copper), var(--vermilion));
+}
+.ct-mob-meter-fill.is-target {
+  background: var(--olive);
+}
+.ct-mob-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+}
+.ct-mob-chip {
+  font-size: 0.6rem;
+  font-weight: 900;
+  padding: 0.12rem 0.42rem;
+  border-radius: 6px;
+  border: 1.5px solid rgba(35, 28, 22, 0.25);
+  background: var(--manila);
+  color: var(--ink-faint);
+}
+.ct-mob-chip.is-got {
+  border-color: var(--ink);
+  color: var(--ink);
+}
+.ct-mob-chip.is-wait {
+  border-color: var(--bronze);
+  background: var(--brass-soft);
+  color: var(--bronze);
+}
+.ct-mob-chip.is-done {
+  border-color: var(--olive-deep);
+  background: var(--sage);
+  color: var(--olive-deep);
+}
+
 /* ── On-screen Approach Switcher Dock floating right beside the rope ─────── */
 .ct-rope-dock {
   position: fixed;

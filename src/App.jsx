@@ -16,7 +16,8 @@ import {
   skipScrapper,
   stepPuzzle,
 } from './game/puzzleEngine.js'
-import { computeViewportTransform, renderPuzzleGame, screenToWorld } from './game/puzzleRenderer.js'
+import { BOX } from './game/puzzleConstants.js'
+import { computeViewportTransform, renderPuzzleGame, screenToWorld, shouldShowDeskPanels } from './game/puzzleRenderer.js'
 import {
   countTotalStars,
   loadProgress,
@@ -46,6 +47,15 @@ function snapshotHud(s) {
     scrapStage: s.scrapper?.stage || 'idle',
     chipsCollected: s.chipsCollected,
     collectedTags: s.collectedMeta.map((m) => m.tag),
+    chipStatuses: (s.chips || []).map((c) => ({
+      id: c.id,
+      label: c.label,
+      detail: c.detail,
+      collected: Boolean(c.collected),
+      fill: c.fill,
+    })),
+    scrapeProgress: s.scrapeProgress ?? 0,
+    injectProgress: s.injectProgress ?? 0,
     pipelineStage: s.pipelineStage,
     cuts: s.cuts,
     runTime: s.runTime,
@@ -442,8 +452,12 @@ export default function App() {
   // On compact tablets/phones, ropeBtnPos is null so the dock locks neatly at the bottom center.
   const ropeWorld = computeRopeDockWorldPos(currentLevel)
   const vpTx = computeViewportTransform(viewport.w, viewport.h)
+  const showDesktopPanels = shouldShowDeskPanels(viewport.w, viewport.h)
+  const boxTopPx = Math.round(BOX.y * vpTx.scale + vpTx.offsetY)
+  const boxBotPx = Math.round((BOX.y + BOX.h) * vpTx.scale + vpTx.offsetY)
+  const showMobileAiCards = !showDesktopPanels && viewport.h >= 560 && boxTopPx >= 115 && viewport.h - boxBotPx >= 120
   const ropeBtnPos =
-    viewport.w >= 900 && viewport.h >= 520
+    showDesktopPanels && viewport.h >= 520
       ? {
           x: Math.round(Math.max(12, Math.min(viewport.w - 162, ropeWorld.x * vpTx.scale + vpTx.offsetX))),
           y: Math.round(Math.max(66, Math.min(viewport.h - 150, ropeWorld.y * vpTx.scale + vpTx.offsetY))),
@@ -511,6 +525,9 @@ export default function App() {
           targetId={selectedTarget}
           mode={mode}
           ropeBtnPos={ropeBtnPos}
+          showMobileAiCards={showMobileAiCards}
+          boxTopPx={boxTopPx}
+          boxBotPx={boxBotPx}
           totalLevels={LEVELS.length}
           muted={muted}
           scrapSpeed={scrapSpeed}

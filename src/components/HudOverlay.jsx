@@ -2,6 +2,14 @@ import { Bot, FastForward, Grid3X3, HelpCircle, RotateCcw, Scissors, Star, Volum
 import { AI_PERSONAS } from '../game/puzzleConstants.js'
 import AiLogo from './AiLogo.jsx'
 
+const SOURCE_LIMIT_WARNINGS = {
+  claude: { badge: 'CONTEXT FULL', cap: '200K / 200K' },
+  chatgpt: { badge: 'LIMIT REACHED', cap: '128K / 128K' },
+  gemini: { badge: 'TOKEN CAP HIT', cap: '100% FULL' },
+  grok: { badge: '429 RATE LIMIT', cap: '100% FULL' },
+  perplexity: { badge: 'THREAD FULL', cap: 'MAX TURNS' },
+}
+
 export default function HudOverlay({
   hud,
   level,
@@ -9,6 +17,9 @@ export default function HudOverlay({
   targetId,
   mode,
   ropeBtnPos,
+  showMobileAiCards,
+  boxTopPx,
+  boxBotPx,
   totalLevels,
   muted,
   scrapSpeed,
@@ -23,7 +34,14 @@ export default function HudOverlay({
 }) {
   const fromP = AI_PERSONAS[sourceId || level.from] || AI_PERSONAS.claude
   const toP = AI_PERSONAS[targetId || level.to] || AI_PERSONAS.chatgpt
+  const warn = SOURCE_LIMIT_WARNINGS[fromP.id] || SOURCE_LIMIT_WARNINGS.claude
   const isScrap = mode === 'scrap'
+  const scrapedDone = (hud.scrapeProgress ?? 0) >= 1
+  const injectPct = Math.round((hud.injectProgress ?? 0) * 18)
+  const isDone = hud.pipelineStage === 'done'
+  const isInj = hud.pipelineStage === 'inject'
+  const attached = (hud.injectProgress ?? 0) >= 0.45
+  const chips = hud.chipStatuses || []
 
   return (
     <div className="ct-hud">
@@ -147,6 +165,92 @@ export default function HudOverlay({
         </div>
       </div>
 
+      {/* Responsive Source Chat & Target AI cards (shown neatly above & below the box on mobile/portrait!) */}
+      {showMobileAiCards && hud.phase !== 'win' && (
+        <>
+          <div
+            className="ct-mob-ai-card is-source"
+            style={{ top: `${Math.max(66, Math.round(boxTopPx - 148))}px` }}
+            aria-label={`Source chat: ${fromP.name}`}
+          >
+            <span className="ct-mob-warn-tag mono">! {warn.badge}</span>
+            <div className="ct-mob-card-head" style={{ background: fromP.belly, color: fromP.trim }}>
+              <span>1 · SOURCE CHAT</span>
+              <span className="mono">{warn.cap}</span>
+            </div>
+            <div className="ct-mob-card-body">
+              <div className="ct-mob-id-row">
+                <span className="ct-mob-logo" style={{ borderColor: fromP.body }}>
+                  <AiLogo id={fromP.id} size={18} color={fromP.body} />
+                </span>
+                <div className="ct-mob-id-text">
+                  <strong>{fromP.name}</strong>
+                  <small className="mono">{fromP.domain === 'gemini.google.com' ? 'gemini.google' : fromP.domain}</small>
+                </div>
+                <span className={`ct-mob-status mono${scrapedDone ? ' is-ok' : ''}`}>
+                  {scrapedDone ? '✓ con_01' : 'SCRAPING…'}
+                </span>
+              </div>
+              <div className="ct-mob-meter">
+                <span className="ct-mob-meter-fill is-full" style={{ width: '100%' }} />
+              </div>
+              <div className="ct-mob-chips">
+                {chips.map((c) => (
+                  <span
+                    key={c.id}
+                    className={`ct-mob-chip mono${c.collected ? ' is-got' : ''}`}
+                    style={c.collected ? { background: c.fill } : undefined}
+                  >
+                    {c.collected ? `✓ ${c.label}` : `○ ${c.label}`}
+                  </span>
+                ))}
+              </div>
+            </div>
+          </div>
+
+          <div
+            className="ct-mob-ai-card is-target"
+            style={{ top: `${Math.round(boxBotPx + 24)}px` }}
+            aria-label={`Target AI: ${toP.name}`}
+          >
+            <span className={`ct-mob-ready-tag mono${isDone ? ' is-done' : isInj ? ' is-inj' : ''}`}>
+              {isDone ? '✓ CONTEXT LOADED' : isInj ? 'INJECTING con_01' : 'FRESH WINDOW'}
+            </span>
+            <div className="ct-mob-card-head" style={{ background: toP.belly, color: toP.trim }}>
+              <span>3 · TARGET AI</span>
+              <span className="mono">{injectPct}% USED</span>
+            </div>
+            <div className="ct-mob-card-body">
+              <div className="ct-mob-id-row">
+                <span className="ct-mob-logo" style={{ borderColor: toP.body }}>
+                  <AiLogo id={toP.id} size={18} color={toP.body} />
+                </span>
+                <div className="ct-mob-id-text">
+                  <strong>{toP.name}</strong>
+                  <small className="mono">{toP.domain === 'gemini.google.com' ? 'gemini.google' : toP.domain}</small>
+                </div>
+                <span className={`ct-mob-status mono${attached || isDone ? ' is-ok' : ''}`}>
+                  {isDone ? '✓ 200 OK' : attached ? 'con_01.md ✓' : 'READY'}
+                </span>
+              </div>
+              <div className="ct-mob-meter">
+                <span className="ct-mob-meter-fill is-target" style={{ width: `${Math.max(attached ? 10 : 0, injectPct)}%` }} />
+              </div>
+              <div className="ct-mob-chips">
+                {chips.map((c) => (
+                  <span
+                    key={c.id}
+                    className={`ct-mob-chip mono${c.collected && isDone ? ' is-done' : c.collected ? ' is-wait' : ''}`}
+                  >
+                    {c.collected && isDone ? `✓ ${c.label}` : c.collected ? `→ ${c.label}` : `○ ${c.label}`}
+                  </span>
+                ))}
+              </div>
+            </div>
+          </div>
+        </>
+      )}
+
       {/* On-screen Approach Switcher buttons floating right beside the rope! */}
       {hud.phase !== 'win' && (
         <div
@@ -187,12 +291,13 @@ export default function HudOverlay({
         </div>
       )}
 
-      {/* Contextual mechanic cue pill */}
+      {/* Contextual mechanic cue pill (hidden when stacked mobile cards fill the lower band) */}
       <div
         className="ct-tip-wrap"
         style={{
-          opacity:
-            hud.phase === 'intro_scrape' || hud.phase === 'intro_plot'
+          opacity: showMobileAiCards
+            ? 0
+            : hud.phase === 'intro_scrape' || hud.phase === 'intro_plot'
               ? 1
               : isScrap
                 ? hud.phase === 'win'

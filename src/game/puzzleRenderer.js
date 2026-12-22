@@ -26,24 +26,26 @@ function inkedRect(ctx, x, y, w, h, r, fill, lw = 2.6, stroke = INK) {
 }
 
 function drawDeskAndBox(ctx, state) {
-  // Sunlit drafting desk outer margin (extends generously beyond WORLD_W for wide side panels)
-  const deskMinX = -220
-  const deskMaxX = WORLD_W + 220
-  const deskGrad = ctx.createRadialGradient(WORLD_W * 0.2, 0, 40, WORLD_W * 0.5, WORLD_H * 0.5, 1080)
+  // Sunlit drafting desk outer margin (extends generously in all directions for ultra-wide & tall phones)
+  const deskMinX = -420
+  const deskMaxX = WORLD_W + 420
+  const deskMinY = -720
+  const deskMaxY = WORLD_H + 720
+  const deskGrad = ctx.createRadialGradient(WORLD_W * 0.25, 0, 60, WORLD_W * 0.5, WORLD_H * 0.5, 1320)
   deskGrad.addColorStop(0, '#FFF8E8')
   deskGrad.addColorStop(0.55, PALETTE.desk)
   deskGrad.addColorStop(1, PALETTE.deskDeep)
   ctx.fillStyle = deskGrad
-  ctx.fillRect(deskMinX, -80, deskMaxX - deskMinX, WORLD_H + 160)
+  ctx.fillRect(deskMinX, deskMinY, deskMaxX - deskMinX, deskMaxY - deskMinY)
 
   // Subtle architectural grid on the outer desk
   ctx.save()
   ctx.strokeStyle = PALETTE.deskGrid
   ctx.lineWidth = 1
-  for (let gx = -224; gx <= deskMaxX; gx += 32) {
-    ctx.beginPath(); ctx.moveTo(gx, -80); ctx.lineTo(gx, WORLD_H + 80); ctx.stroke()
+  for (let gx = -416; gx <= deskMaxX; gx += 32) {
+    ctx.beginPath(); ctx.moveTo(gx, deskMinY); ctx.lineTo(gx, deskMaxY); ctx.stroke()
   }
-  for (let gy = -64; gy <= WORLD_H + 64; gy += 32) {
+  for (let gy = -704; gy <= deskMaxY; gy += 32) {
     ctx.beginPath(); ctx.moveTo(deskMinX, gy); ctx.lineTo(deskMaxX, gy); ctx.stroke()
   }
   ctx.restore()
@@ -154,19 +156,23 @@ function drawDeskAndBox(ctx, state) {
   ctx.stroke()
 }
 
-function drawPin(ctx, x, y, isAuto = false) {
+function drawPin(ctx, x, y, isAuto = false, boost = 1) {
+  ctx.save()
+  ctx.translate(x, y)
+  ctx.scale(boost, boost)
   ctx.fillStyle = 'rgba(35, 28, 22, 0.2)'
-  ctx.beginPath(); ctx.arc(x + 3, y + 5, 11, 0, Math.PI * 2); ctx.fill()
+  ctx.beginPath(); ctx.arc(3, 5, 11, 0, Math.PI * 2); ctx.fill()
 
   ctx.fillStyle = isAuto ? PALETTE.brassLight : PALETTE.brass
   ctx.strokeStyle = INK
   ctx.lineWidth = 2.8
-  ctx.beginPath(); ctx.arc(x, y, 11, 0, Math.PI * 2); ctx.fill(); ctx.stroke()
+  ctx.beginPath(); ctx.arc(0, 0, 11, 0, Math.PI * 2); ctx.fill(); ctx.stroke()
 
   ctx.fillStyle = INK
-  ctx.beginPath(); ctx.arc(x, y, 3.6, 0, Math.PI * 2); ctx.fill()
+  ctx.beginPath(); ctx.arc(0, 0, 3.6, 0, Math.PI * 2); ctx.fill()
   ctx.fillStyle = PALETTE.paper
-  ctx.beginPath(); ctx.arc(x - 3.2, y - 3.2, 2.2, 0, Math.PI * 2); ctx.fill()
+  ctx.beginPath(); ctx.arc(-3.2, -3.2, 2.2, 0, Math.PI * 2); ctx.fill()
+  ctx.restore()
 }
 
 function drawHookRings(ctx, state) {
@@ -194,7 +200,7 @@ function drawHookRings(ctx, state) {
   }
 }
 
-function drawRopeChain(ctx, nodes, alpha = 1, stress = 0) {
+function drawRopeChain(ctx, nodes, alpha = 1, stress = 0, boost = 1) {
   if (nodes.length < 2) return
   ctx.save()
   ctx.globalAlpha = alpha
@@ -212,48 +218,48 @@ function drawRopeChain(ctx, nodes, alpha = 1, stress = 0) {
   // Soft box-wall drop shadow
   tracePath(5, 7)
   ctx.strokeStyle = 'rgba(35, 28, 22, 0.14)'
-  ctx.lineWidth = 7
+  ctx.lineWidth = 7 * boost
   ctx.stroke()
 
   // Ink outer edge
   tracePath(0, 0)
   ctx.strokeStyle = INK
-  ctx.lineWidth = 8.4
+  ctx.lineWidth = 8.4 * boost
   ctx.stroke()
 
   // Main twine body (shifts subtly toward vermilion when stretched tight!)
   tracePath(0, 0)
   ctx.strokeStyle = stress > 0.55 ? PALETTE.twineStress : PALETTE.twine
-  ctx.lineWidth = 4.6
+  ctx.lineWidth = 4.6 * boost
   ctx.stroke()
 
   // Braided twist highlight dashes
   tracePath(0, 0)
   ctx.strokeStyle = stress > 0.55 ? PALETTE.brassLight : '#DFB880'
-  ctx.lineWidth = 2
-  ctx.setLineDash([6, 8])
+  ctx.lineWidth = 2 * boost
+  ctx.setLineDash([6 * boost, 8 * boost])
   ctx.stroke()
   ctx.setLineDash([])
 
   ctx.restore()
 }
 
-function drawRopesAndStubs(ctx, state) {
+function drawRopesAndStubs(ctx, state, boost = 1) {
   const ropeAlpha = state.ropeReveal ?? 1
   for (const s of state.stubs) {
     const a = Math.max(0, s.life / s.maxLife)
-    drawRopeChain(ctx, s.nodes, a * 0.9, 0)
+    drawRopeChain(ctx, s.nodes, a * 0.9, 0, boost)
   }
   for (const r of state.ropes) {
     if (r.cut) continue
     if (ropeAlpha > 0.02) {
-      drawRopeChain(ctx, r.nodes, ropeAlpha, r.stress)
+      drawRopeChain(ctx, r.nodes, ropeAlpha, r.stress, boost)
     }
-    drawPin(ctx, r.ax, r.ay, r.isAuto)
+    drawPin(ctx, r.ax, r.ay, r.isAuto, boost)
   }
   // Draw pins even after ropes are cut so anchors stay mounted on the box wall!
   for (const r of state.ropes) {
-    if (r.cut && !r.isAuto) drawPin(ctx, r.ax, r.ay, false)
+    if (r.cut && !r.isAuto) drawPin(ctx, r.ax, r.ay, false, boost)
   }
 }
 
@@ -454,13 +460,14 @@ function drawHazards(ctx, state) {
   }
 }
 
-function drawChips(ctx, state) {
+function drawChips(ctx, state, boost = 1) {
   for (const c of state.chips) {
     if (c.collected && c.flyTimer >= 1) continue
     if (c.plotVisible === false) {
       // Subtle dashed landing slot showing where this scraped chip will plot!
       ctx.save()
       ctx.translate(c.x, c.y)
+      ctx.scale(boost, boost)
       ctx.strokeStyle = 'rgba(150, 93, 14, 0.32)'
       ctx.lineWidth = 2
       ctx.setLineDash([4, 4])
@@ -471,7 +478,7 @@ function drawChips(ctx, state) {
     }
     const bob = c.collected ? 0 : Math.sin(c.bobPhase) * 4.5
     const pop = c.plotScale ?? 1
-    const scale = (c.collected ? 1 + c.flyTimer * 0.5 : 1) * pop
+    const scale = (c.collected ? 1 + c.flyTimer * 0.5 : 1) * pop * boost
     const alpha = c.collected ? 1 - c.flyTimer : 1
 
     ctx.save()
@@ -520,13 +527,14 @@ function getLogoPath2D(id) {
   return LOGO_PATH_CACHE[id] || null
 }
 
-function drawTargetAI(ctx, state) {
+function drawTargetAI(ctx, state, boost = 1) {
   const tg = state.target
   const p = AI_PERSONAS[tg.persona] || AI_PERSONAS.chatgpt
   const cap = state.capsule
 
   ctx.save()
   ctx.translate(tg.x, tg.y + tg.bounceY)
+  ctx.scale(boost, boost)
 
   // Soft shadow + wide folded paper coaster base with unclipped domain label
   ctx.fillStyle = 'rgba(35, 28, 22, 0.17)'
@@ -672,7 +680,7 @@ function drawTargetAI(ctx, state) {
   ctx.restore()
 }
 
-function drawCapsule(ctx, state) {
+function drawCapsule(ctx, state, boost = 1) {
   const cap = state.capsule
   if (cap.broken) return
   if (state.phase === 'win') return
@@ -680,6 +688,7 @@ function drawCapsule(ctx, state) {
   if (state.capsulePlotVisible === false) {
     ctx.save()
     ctx.translate(cap.x, cap.y)
+    ctx.scale(boost, boost)
     ctx.strokeStyle = 'rgba(150, 93, 14, 0.38)'
     ctx.lineWidth = 2.4
     ctx.setLineDash([6, 5])
@@ -696,7 +705,7 @@ function drawCapsule(ctx, state) {
   ctx.save()
   ctx.translate(cap.x, cap.y)
   ctx.rotate(cap.angle)
-  ctx.scale(cap.squashX * plotPop, cap.squashY * plotPop)
+  ctx.scale(cap.squashX * plotPop * boost, cap.squashY * plotPop * boost)
 
   // Soft box shadow
   ctx.fillStyle = 'rgba(35, 28, 22, 0.22)'
@@ -830,7 +839,7 @@ function drawBugs(ctx, state) {
   }
 }
 
-function drawHintLines(ctx, state) {
+function drawHintLines(ctx, state, boost = 1) {
   if (state.mode === 'scrap') return
   if (!state.hintVisible && !(state.level.autoHint && !state.hasCutOnce)) return
   if (state.phase !== 'play' && state.phase !== 'title') return
@@ -838,9 +847,9 @@ function drawHintLines(ctx, state) {
   for (const l of lines) {
     ctx.save()
     ctx.strokeStyle = PALETTE.vermilion
-    ctx.lineWidth = 3.5
+    ctx.lineWidth = 3.5 * boost
     ctx.lineCap = 'round'
-    ctx.setLineDash([10, 9])
+    ctx.setLineDash([10 * boost, 9 * boost])
     ctx.lineDashOffset = -state.time * 42
     ctx.beginPath(); ctx.moveTo(l.x1, l.y1); ctx.lineTo(l.x2, l.y2); ctx.stroke()
     ctx.setLineDash([])
@@ -849,14 +858,16 @@ function drawHintLines(ctx, state) {
     const p = (Math.sin(state.time * 2.6) + 1) * 0.5
     const sx = l.x1 + (l.x2 - l.x1) * p
     const sy = l.y1 + (l.y2 - l.y1) * p
+    ctx.translate(sx, sy)
+    ctx.scale(boost, boost)
     ctx.fillStyle = PALETTE.paper
     ctx.strokeStyle = INK
     ctx.lineWidth = 2.4
-    ctx.beginPath(); ctx.arc(sx, sy, 12, 0, Math.PI * 2); ctx.fill(); ctx.stroke()
+    ctx.beginPath(); ctx.arc(0, 0, 12, 0, Math.PI * 2); ctx.fill(); ctx.stroke()
     ctx.fillStyle = PALETTE.vermilion
     ctx.font = '900 10px ui-monospace, Menlo, monospace'
     ctx.textAlign = 'center'
-    ctx.fillText('✂', sx, sy + 4)
+    ctx.fillText('✂', 0, 4)
     ctx.restore()
   }
 }
@@ -930,8 +941,8 @@ export function computeViewportTransform(width, height) {
   // large, legible, and easy to swipe. On wide desktop screens, leave generous desk margins for
   // the enlarged Source Chat & Target AI panels and their external warning tags.
   const showPanels = shouldShowDeskPanels(width, height)
-  const refW = showPanels ? WORLD_W + 210 : BOX.w + 32
-  const refH = showPanels ? WORLD_H : BOX.h + 52
+  const refW = showPanels ? WORLD_W + 210 : BOX.w + 14
+  const refH = showPanels ? WORLD_H : BOX.h + 24
   const scale = Math.min(width / refW, height / refH)
   const offsetX = width / 2 - (WORLD_W / 2) * scale
   const offsetY = height / 2 - (WORLD_H / 2) * scale
@@ -1605,6 +1616,9 @@ export function renderPuzzleGame(ctx, width, height, state) {
 
   const { scale, offsetX, offsetY } = computeViewportTransform(width, height)
   const showPanels = shouldShowDeskPanels(width, height)
+  // Visually enlarge interactive gameplay sprites on compact/portrait screens without altering physics!
+  const spriteBoost = showPanels ? 1 : Math.min(1.55, Math.max(1.12, 0.72 / Math.max(0.28, scale)))
+  const ropeBoost = showPanels ? 1 : Math.min(1.5, Math.max(1.1, spriteBoost * 0.94))
 
   ctx.save()
   ctx.translate(offsetX + state.shakeX * scale, offsetY + state.shakeY * scale)
@@ -1619,15 +1633,15 @@ export function renderPuzzleGame(ctx, width, height, state) {
   drawAirCushions(ctx, state)
   drawBumpers(ctx, state)
   drawHazards(ctx, state)
-  drawRopesAndStubs(ctx, state)
-  drawChips(ctx, state)
-  drawTargetAI(ctx, state)
-  drawCapsule(ctx, state)
+  drawRopesAndStubs(ctx, state, ropeBoost)
+  drawChips(ctx, state, spriteBoost)
+  drawTargetAI(ctx, state, spriteBoost)
+  drawCapsule(ctx, state, spriteBoost)
   drawIntroPlots(ctx, state)
   drawScrapper(ctx, state)
   drawBubbles(ctx, state)
   drawBugs(ctx, state)
-  drawHintLines(ctx, state)
+  drawHintLines(ctx, state, ropeBoost)
   drawParticlesAndPopups(ctx, state)
   if (showPanels) {
     drawTransferFlights(ctx, state)
